@@ -32,7 +32,7 @@ export default function ClickToLoadMap({ address }: { address: string }) {
 					>
 						Show map
 					</button>
-					<p className="font-body text-body text-c58-muted">
+					<p className="font-body text-body text-c58-subtle">
 						Loads from Google Maps, which may set cookies.
 					</p>
 					{/* A plain link sends nothing to Google until it's followed */}
@@ -40,7 +40,7 @@ export default function ClickToLoadMap({ address }: { address: string }) {
 						href={googleMapsSearchUrl(address)}
 						target="_blank"
 						rel="noopener noreferrer"
-						className="font-body text-label uppercase tracking-[0.15em] text-c58-muted hover:text-c58-ice transition-colors duration-200"
+						className="font-body text-label uppercase tracking-[0.15em] text-c58-subtle hover:text-c58-ice transition-colors duration-200"
 					>
 						Open in Google Maps →
 					</a>

@@ -179,7 +179,7 @@ export default function TierPicker({
 			</div>
 
 			{stockState.status === 'loading' && (
-				<p className="font-body text-label text-c58-muted uppercase tracking-[0.15em] mb-4">
+				<p className="font-body text-label text-c58-subtle uppercase tracking-[0.15em] mb-4">
 					Checking availability…
 				</p>
 			)}
@@ -202,11 +202,11 @@ export default function TierPicker({
 									{tier.name}
 								</p>
 								{tier.description && (
-									<p className="font-body text-body text-c58-muted mb-2">{tier.description}</p>
+									<p className="font-body text-body text-c58-subtle mb-2">{tier.description}</p>
 								)}
 								<p className="font-display font-bold text-c58-ice">£{tier.price.toFixed(2)}</p>
 								{note && (
-									<p className="font-body text-label text-c58-muted uppercase tracking-[0.15em] mt-2">
+									<p className="font-body text-label text-c58-subtle uppercase tracking-[0.15em] mt-2">
 										{note}
 									</p>
 								)}
@@ -242,7 +242,7 @@ export default function TierPicker({
 			{sale.status === 'on_sale' ? (
 				<>
 					<div className="flex items-center justify-between mb-6">
-						<span className="font-body text-label text-c58-muted uppercase tracking-[0.15em]">Total</span>
+						<span className="font-body text-label text-c58-subtle uppercase tracking-[0.15em]">Total</span>
 						<span data-testid="order-total" className="font-display font-bold text-c58-ice">
 							£{total.toFixed(2)}
 						</span>
@@ -252,7 +252,7 @@ export default function TierPicker({
 					<div className={marketingOptInEnabled ? 'mb-4' : 'mb-8'}>
 						<label
 							htmlFor="email"
-							className="block font-body text-label text-c58-muted uppercase tracking-[0.15em] mb-2"
+							className="block font-body text-label text-c58-subtle uppercase tracking-[0.15em] mb-2"
 						>
 							Email
 						</label>
@@ -275,14 +275,14 @@ export default function TierPicker({
 								onChange={(e) => setMarketingOptIn(e.target.checked)}
 								className="mt-1"
 							/>
-							<span className="font-body text-body text-c58-muted">
+							<span className="font-body text-body text-c58-subtle">
 								{MARKETING_OPT_IN_WORDING}
 							</span>
 						</label>
 					)}
 
 					{state.status !== 'idle' && state.message && (
-						<p className="font-body text-body text-c58-muted mb-4" role="status">
+						<p className="font-body text-body text-c58-subtle mb-4" role="status">
 							{state.message}
 						</p>
 					)}
@@ -303,7 +303,7 @@ export default function TierPicker({
 					</button>
 				</>
 			) : (
-				<p className="font-body text-body text-c58-muted" role="status">
+				<p className="font-body text-body text-c58-subtle" role="status">
 					{saleUnavailableMessage(sale)}
 				</p>
 			)}

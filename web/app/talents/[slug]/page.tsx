@@ -78,7 +78,7 @@ export default async function TalentPage({ params }: PageProps<'/talents/[slug]'
 						</h1>
 
 						{talent.bio && (
-							<p className="font-body text-body text-c58-muted leading-[1.7] mb-10">
+							<p className="font-body text-body text-c58-subtle leading-[1.7] mb-10">
 								{talent.bio}
 							</p>
 						)}
@@ -91,7 +91,7 @@ export default async function TalentPage({ params }: PageProps<'/talents/[slug]'
 											href={link.url}
 											target="_blank"
 											rel="noopener noreferrer"
-											className="font-body text-label uppercase tracking-[0.15em] border border-c58-border text-c58-muted px-5 py-2.5 inline-block hover:border-c58-ice-border hover:text-c58-white transition-colors duration-200"
+											className="font-body text-label uppercase tracking-[0.15em] border border-c58-border text-c58-subtle px-5 py-2.5 inline-block hover:border-c58-ice-border hover:text-c58-white transition-colors duration-200"
 										>
 											{link.platform}
 										</Link>

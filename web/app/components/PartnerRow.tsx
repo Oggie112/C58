@@ -36,7 +36,7 @@ function RowContent({ partner }: PartnerRowProps) {
 					{partner.name}
 				</h3>
 				{partner.description && (
-					<p className="font-body text-body text-c58-muted leading-[1.7] mb-4">
+					<p className="font-body text-body text-c58-subtle leading-[1.7] mb-4">
 						{partner.description}
 					</p>
 				)}

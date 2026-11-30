@@ -51,7 +51,7 @@ export default function EventListClient({ upcoming, past, defaultTab, heading, s
 								key={tab}
 								onClick={() => setActiveTab(tab)}
 								className={`relative font-body text-label uppercase tracking-[0.15em] py-3 transition-colors duration-200 ${
-									activeTab === tab ? 'text-c58-white' : 'text-c58-muted hover:text-c58-white'
+									activeTab === tab ? 'text-c58-white' : 'text-c58-subtle hover:text-c58-white'
 								}`}
 							>
 								{tab}
@@ -74,7 +74,7 @@ export default function EventListClient({ upcoming, past, defaultTab, heading, s
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
-						className="font-body text-body text-c58-muted"
+						className="font-body text-body text-c58-subtle"
 					>
 						{isPast ? 'No past events.' : 'No upcoming events.'}
 					</motion.p>

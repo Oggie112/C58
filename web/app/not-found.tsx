@@ -9,7 +9,7 @@ export default function NotFound() {
 				<h1 className="font-display font-bold text-display uppercase leading-[0.9] tracking-[0.04em] text-c58-white mb-10">
 					Page not found
 				</h1>
-				<p className="font-body text-body text-c58-muted leading-[1.7] mb-12">
+				<p className="font-body text-body text-c58-subtle leading-[1.7] mb-12">
 					This page doesn&apos;t exist or has moved.
 				</p>
 				<Link

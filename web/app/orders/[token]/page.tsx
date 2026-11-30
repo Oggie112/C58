@@ -164,12 +164,12 @@ export default async function OrderPage({ params }: PageProps<'/orders/[token]'>
 								<span className="font-display font-bold uppercase tracking-[0.04em] text-c58-white">
 									{line.quantity} × {line.tierName}
 								</span>
-								<span className="font-body text-c58-muted">{formatPence(line.unitPrice * line.quantity)}</span>
+								<span className="font-body text-c58-subtle">{formatPence(line.unitPrice * line.quantity)}</span>
 							</li>
 						))}
 					</ul>
 					<div className="flex items-center justify-between gap-4 mt-6 pt-6 border-t border-c58-border">
-						<span className="font-body text-label uppercase tracking-[0.15em] text-c58-muted">Total</span>
+						<span className="font-body text-label uppercase tracking-[0.15em] text-c58-subtle">Total</span>
 						<span className="font-display font-bold text-c58-ice">{formatPence(order.amountTotal)}</span>
 					</div>
 				</section>

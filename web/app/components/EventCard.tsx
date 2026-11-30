@@ -52,7 +52,7 @@ export default function EventCard({ event, featured = false, past = false }: Eve
 						{formatEventDate(event.date)}
 					</span>
 					{event.location && (
-						<span className="font-body text-label text-c58-muted uppercase tracking-[0.15em]">
+						<span className="font-body text-label text-c58-subtle uppercase tracking-[0.15em]">
 							{event.location}
 						</span>
 					)}
@@ -73,12 +73,12 @@ export default function EventCard({ event, featured = false, past = false }: Eve
 						// Past events keep their page — a record for anyone checking
 						// C58 out, and for Google, which otherwise can't find them
 						<div className="flex items-center gap-4">
-							<span className="font-body text-label text-c58-muted uppercase tracking-[0.15em]">
+							<span className="font-body text-label text-c58-subtle uppercase tracking-[0.15em]">
 								PAST
 							</span>
 							<Link
 								href={`/events/${event.slug.current}`}
-								className="font-body text-label uppercase tracking-[0.15em] text-c58-muted hover:text-c58-ice transition-colors duration-200"
+								className="font-body text-label uppercase tracking-[0.15em] text-c58-subtle hover:text-c58-ice transition-colors duration-200"
 							>
 								VIEW EVENT →
 							</Link>
@@ -92,14 +92,14 @@ export default function EventCard({ event, featured = false, past = false }: Eve
 								TICKETS →
 							</Link>
 							{event.cost && (
-								<span className="font-body text-label text-c58-muted uppercase tracking-[0.15em]">
+								<span className="font-body text-label text-c58-subtle uppercase tracking-[0.15em]">
 									{event.cost}
 								</span>
 							)}
 						</div>
 					)}
 					{event.time && (
-						<span className="font-body text-label text-c58-muted uppercase tracking-[0.15em]">
+						<span className="font-body text-label text-c58-subtle uppercase tracking-[0.15em]">
 							DOORS {event.time}
 						</span>
 					)}

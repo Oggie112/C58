@@ -38,7 +38,7 @@ export default function TalentListClient({ talents, heading, subheading, heading
 							className={`font-body text-label uppercase tracking-[0.15em] px-5 py-2.5 border transition-colors duration-200 ${
 								activeRole === null
 									? 'bg-c58-ice text-c58-black border-c58-ice'
-									: 'border-c58-border text-c58-muted hover:border-c58-ice-border hover:text-c58-white'
+									: 'border-c58-border text-c58-subtle hover:border-c58-ice-border hover:text-c58-white'
 							}`}
 						>
 							All
@@ -50,7 +50,7 @@ export default function TalentListClient({ talents, heading, subheading, heading
 								className={`font-body text-label uppercase tracking-[0.15em] px-5 py-2.5 border transition-colors duration-200 ${
 									activeRole === role
 										? 'bg-c58-ice text-c58-black border-c58-ice'
-										: 'border-c58-border text-c58-muted hover:border-c58-ice-border hover:text-c58-white'
+										: 'border-c58-border text-c58-subtle hover:border-c58-ice-border hover:text-c58-white'
 								}`}
 							>
 								{role}

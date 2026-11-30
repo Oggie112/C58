@@ -41,7 +41,7 @@ export default function ResendForm() {
 				<p className="font-body text-body text-c58-white mb-4">
 					For <span className="text-c58-ice break-all">{email}</span>
 				</p>
-				<p className="font-body text-body text-c58-muted leading-[1.7] mb-6">{state.message}</p>
+				<p className="font-body text-body text-c58-subtle leading-[1.7] mb-6">{state.message}</p>
 				<button
 					type="button"
 					onClick={startAgain}
@@ -58,7 +58,7 @@ export default function ResendForm() {
 			<div className="mb-8">
 				<label
 					htmlFor="resend-email"
-					className="block font-body text-label text-c58-muted uppercase tracking-[0.15em] mb-2"
+					className="block font-body text-label text-c58-subtle uppercase tracking-[0.15em] mb-2"
 				>
 					Email used to buy
 				</label>
@@ -77,7 +77,7 @@ export default function ResendForm() {
 
 			{/* An invalid address — the confirmation has its own panel */}
 			{state.status === 'invalid' && state.message && (
-				<p className="font-body text-body text-c58-muted mb-4" role="status">
+				<p className="font-body text-body text-c58-subtle mb-4" role="status">
 					{state.message}
 				</p>
 			)}

@@ -22,7 +22,7 @@ export default function ImageBlock({ block }: { block: ImageBlockType }) {
 					/>
 				</div>
 				{block.caption && (
-					<figcaption className="font-body text-micro text-c58-muted uppercase tracking-[0.15em] mt-4">
+					<figcaption className="font-body text-micro text-c58-subtle uppercase tracking-[0.15em] mt-4">
 						{block.caption}
 					</figcaption>
 				)}

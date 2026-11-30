@@ -64,12 +64,12 @@ export default async function EventPage({ params }: PageProps<'/events/[slug]'>)
 							{formatEventDate(event.date)}
 						</span>
 						{event.location && (
-							<span className="font-body text-label text-c58-muted uppercase tracking-[0.15em]">
+							<span className="font-body text-label text-c58-subtle uppercase tracking-[0.15em]">
 								{event.location}
 							</span>
 						)}
 						{event.time && (
-							<span className="font-body text-label text-c58-muted uppercase tracking-[0.15em]">
+							<span className="font-body text-label text-c58-subtle uppercase tracking-[0.15em]">
 								DOORS {event.time}
 							</span>
 						)}
@@ -80,7 +80,7 @@ export default async function EventPage({ params }: PageProps<'/events/[slug]'>)
 					{/* Also what Google's event listing uses — the structured data
 					    below must match what the page shows */}
 					{event.venueAddress && (
-						<p className="font-body text-body text-c58-muted mt-6">
+						<p className="font-body text-body text-c58-subtle mt-6">
 							{singleLineAddress(event.venueAddress)}
 							{' · '}
 							<a
@@ -121,7 +121,7 @@ export default async function EventPage({ params }: PageProps<'/events/[slug]'>)
 							{/* Whatever the sale state — a sold-out or event-day page is
 							    where a buyer who's lost their email lands (8UI.3). Our own
 							    ticketing only: Skiddle sends its own tickets. */}
-							<p className="font-body text-body text-c58-muted mt-6">
+							<p className="font-body text-body text-c58-subtle mt-6">
 								Already bought?{' '}
 								<Link href="/orders" className="text-c58-ice hover:text-c58-white transition-colors duration-200">
 									Resend your tickets →
@@ -171,13 +171,13 @@ export default async function EventPage({ params }: PageProps<'/events/[slug]'>)
 												{name ?? 'TBA'}
 											</p>
 											{role && (
-												<p className="font-body text-label text-c58-muted uppercase tracking-[0.15em]">
+												<p className="font-body text-label text-c58-subtle uppercase tracking-[0.15em]">
 													{role}
 												</p>
 											)}
 										</div>
 										{entry.setTime && (
-											<span className="font-body text-label text-c58-muted uppercase tracking-[0.15em] whitespace-nowrap">
+											<span className="font-body text-label text-c58-subtle uppercase tracking-[0.15em] whitespace-nowrap">
 												{entry.setTime}
 											</span>
 										)}

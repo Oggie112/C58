@@ -17,7 +17,7 @@ export default function ResendTicketsPage() {
 				<h1 className="font-display font-bold text-display uppercase leading-[0.9] tracking-[0.04em] text-c58-white mb-10">
 					Resend your tickets
 				</h1>
-				<p className="font-body text-body text-c58-muted leading-[1.7] mb-12">
+				<p className="font-body text-body text-c58-subtle leading-[1.7] mb-12">
 					Can&apos;t find your confirmation email? Enter the address you bought with and we&apos;ll send the
 					tickets for any upcoming events again.
 				</p>

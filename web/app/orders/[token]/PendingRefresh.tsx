@@ -26,7 +26,7 @@ export default function PendingRefresh() {
 	}, [router, refreshCount, gaveUp])
 
 	return (
-		<p className="font-body text-c58-muted">
+		<p className="font-body text-c58-subtle">
 			{gaveUp
 				? "Still processing. If you've paid, your tickets will appear here and in your confirmation email — refresh this page later."
 				: 'Checking with our payment provider…'}

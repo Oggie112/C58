@@ -38,7 +38,7 @@ export default function ContactBlock({ block, sectionNumber, headingLevel = 'h2'
 				<div className="flex flex-col md:flex-row gap-8 mb-16">
 					{settings.email && (
 						<div>
-							<span className="block font-body text-micro text-c58-muted uppercase tracking-[0.15em] mb-2">
+							<span className="block font-body text-micro text-c58-subtle uppercase tracking-[0.15em] mb-2">
 								EMAIL
 							</span>
 							<a
@@ -51,7 +51,7 @@ export default function ContactBlock({ block, sectionNumber, headingLevel = 'h2'
 					)}
 					{settings.phone && (
 						<div>
-							<span className="block font-body text-micro text-c58-muted uppercase tracking-[0.15em] mb-2">
+							<span className="block font-body text-micro text-c58-subtle uppercase tracking-[0.15em] mb-2">
 								PHONE
 							</span>
 							<a
@@ -64,7 +64,7 @@ export default function ContactBlock({ block, sectionNumber, headingLevel = 'h2'
 					)}
 					{settings.address && (
 						<div>
-							<span className="block font-body text-micro text-c58-muted uppercase tracking-[0.15em] mb-2">
+							<span className="block font-body text-micro text-c58-subtle uppercase tracking-[0.15em] mb-2">
 								LOCATION
 							</span>
 							<p className="font-body text-body text-c58-white whitespace-pre-line">
