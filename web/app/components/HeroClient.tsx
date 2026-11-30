@@ -93,7 +93,7 @@ export default function HeroClient({ block, update }: HeroClientProps) {
 
 				{/* Scroll indicator */}
 				<div className="absolute bottom-8 right-6 flex flex-col items-center gap-2">
-					<span className="font-body text-micro text-c58-muted uppercase tracking-[0.15em]">
+					<span className="font-body text-micro text-c58-subtle uppercase tracking-[0.15em]">
 						SCROLL
 					</span>
 					<div className="w-px h-12 bg-c58-muted" />
@@ -121,7 +121,7 @@ export default function HeroClient({ block, update }: HeroClientProps) {
 						>
 							<button
 								onClick={() => setModalOpen(false)}
-								className="font-body text-label text-c58-muted uppercase tracking-[0.15em] hover:text-c58-white transition-colors duration-200 mb-4 block"
+								className="font-body text-label text-c58-subtle uppercase tracking-[0.15em] hover:text-c58-white transition-colors duration-200 mb-4 block"
 							>
 								CLOSE ×
 							</button>

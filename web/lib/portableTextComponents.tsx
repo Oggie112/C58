@@ -3,7 +3,7 @@ import { PortableTextComponents } from 'next-sanity'
 const portableTextComponents: PortableTextComponents = {
 	block: {
 		normal: ({ children }) => (
-			<p className="font-body text-body text-c58-muted leading-[1.7] mb-6 last:mb-0">
+			<p className="font-body text-body text-c58-subtle leading-[1.7] mb-6 last:mb-0">
 				{children}
 			</p>
 		),
@@ -23,7 +23,7 @@ const portableTextComponents: PortableTextComponents = {
 			</h3>
 		),
 		blockquote: ({ children }) => (
-			<blockquote className="font-body text-body text-c58-muted leading-[1.7] border-l border-c58-ice pl-6 mb-6">
+			<blockquote className="font-body text-body text-c58-subtle leading-[1.7] border-l border-c58-ice pl-6 mb-6">
 				{children}
 			</blockquote>
 		),
@@ -47,12 +47,12 @@ const portableTextComponents: PortableTextComponents = {
 	},
 	list: {
 		bullet: ({ children }) => (
-			<ul className="font-body text-body text-c58-muted leading-[1.7] mb-6 space-y-2 list-none">
+			<ul className="font-body text-body text-c58-subtle leading-[1.7] mb-6 space-y-2 list-none">
 				{children}
 			</ul>
 		),
 		number: ({ children }) => (
-			<ol className="font-body text-body text-c58-muted leading-[1.7] mb-6 space-y-2 list-none [counter-reset:item]">
+			<ol className="font-body text-body text-c58-subtle leading-[1.7] mb-6 space-y-2 list-none [counter-reset:item]">
 				{children}
 			</ol>
 		),

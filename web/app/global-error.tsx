@@ -23,7 +23,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
 						<h1 className="font-display font-bold text-display uppercase leading-[0.9] tracking-[0.04em] text-c58-white mb-10">
 							Something went wrong
 						</h1>
-						<p className="font-body text-body text-c58-muted leading-[1.7] mb-12">
+						<p className="font-body text-body text-c58-subtle leading-[1.7] mb-12">
 							The site couldn&apos;t be loaded. It&apos;s usually temporary — try again in a moment.
 						</p>
 						<div className="flex flex-wrap gap-8">
@@ -38,7 +38,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
 							{/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
 							<a
 								href="/"
-								className="font-body text-label uppercase tracking-[0.15em] text-c58-muted hover:text-c58-white transition-colors duration-200"
+								className="font-body text-label uppercase tracking-[0.15em] text-c58-subtle hover:text-c58-white transition-colors duration-200"
 							>
 								← Back to home
 							</a>

@@ -17,7 +17,7 @@ export default function PageTitle({ title, subtitle, className = 'mb-16', headin
 				{title}
 			</Heading>
 			{subtitle && (
-				<p className="font-body text-body text-c58-muted leading-[1.7] max-w-[560px] mt-6">
+				<p className="font-body text-body text-c58-subtle leading-[1.7] max-w-[560px] mt-6">
 					{subtitle}
 				</p>
 			)}

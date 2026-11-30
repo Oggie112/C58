@@ -44,7 +44,7 @@ export default function TalentRow({ talent }: TalentRowProps) {
 					{talent.name}
 				</h3>
 				{talent.bio && (
-					<p className="font-body text-body text-c58-muted leading-[1.7]">
+					<p className="font-body text-body text-c58-subtle leading-[1.7]">
 						{talent.bio}
 					</p>
 				)}

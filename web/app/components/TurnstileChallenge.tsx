@@ -84,7 +84,7 @@ export default function TurnstileChallenge({ active, onSolved }: TurnstileChalle
 			{/* Bridges the gap while the script downloads — the widget brings
 			    its own "Verifying…" once it renders */}
 			{!scriptLoaded && !unavailable && (
-				<p className="font-body text-body text-c58-muted mb-4" role="status">
+				<p className="font-body text-body text-c58-subtle mb-4" role="status">
 					Running a quick security check…
 				</p>
 			)}
@@ -92,7 +92,7 @@ export default function TurnstileChallenge({ active, onSolved }: TurnstileChalle
 			<div ref={containerRef} className="mb-4" />
 
 			{unavailable && (
-				<p className="font-body text-body text-c58-muted mb-4" role="alert">
+				<p className="font-body text-body text-c58-subtle mb-4" role="alert">
 					We couldn&apos;t load a quick security check. Please refresh the page and try again in a few minutes.
 				</p>
 			)}

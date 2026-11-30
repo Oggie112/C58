@@ -28,7 +28,7 @@ export default function InstagramBlock({ block, headingLevel = 'h2' }: { block: 
 
 	const fallback = (
 		<div className="flex flex-col items-center gap-6 py-16 text-center">
-			<p className="font-body text-body text-c58-muted">
+			<p className="font-body text-body text-c58-subtle">
 				Find us on Instagram for the latest updates.
 			</p>
 			{block.instagramUrl && (
