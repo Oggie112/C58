@@ -20,7 +20,7 @@ export default async function Footer() {
 	return (
 		<footer className="border-t border-c58-border px-4 md:px-6 py-6">
 			<div className="max-w-[1200px] mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-				<span className="font-body text-micro text-c58-muted uppercase tracking-[0.15em]">
+				<span className="font-body text-micro text-c58-subtle uppercase tracking-[0.15em]">
 					© {year} Courtyard 58
 				</span>
 
@@ -32,7 +32,7 @@ export default async function Footer() {
 								href={link.url}
 								target="_blank"
 								rel="noopener noreferrer"
-								className="font-body text-micro text-c58-muted uppercase tracking-[0.15em] hover:text-c58-ice transition-colors duration-200"
+								className="font-body text-micro text-c58-subtle uppercase tracking-[0.15em] hover:text-c58-ice transition-colors duration-200"
 							>
 								{link.platform} →
 							</a>
@@ -44,14 +44,14 @@ export default async function Footer() {
 					{/* Lost confirmation emails (8UI.3) */}
 					<Link
 						href="/orders"
-						className="font-body text-micro text-c58-muted uppercase tracking-[0.15em] hover:text-c58-ice transition-colors duration-200"
+						className="font-body text-micro text-c58-subtle uppercase tracking-[0.15em] hover:text-c58-ice transition-colors duration-200"
 					>
 						Resend tickets
 					</Link>
 					{privacyPolicyHref && (
 						<a
 							href={privacyPolicyHref}
-							className="font-body text-micro text-c58-muted uppercase tracking-[0.15em] hover:text-c58-ice transition-colors duration-200"
+							className="font-body text-micro text-c58-subtle uppercase tracking-[0.15em] hover:text-c58-ice transition-colors duration-200"
 						>
 							Privacy Policy
 						</a>
