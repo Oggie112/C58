@@ -1,6 +1,7 @@
 import { SanityEvent } from '@/types/sanity'
 import { urlFor } from '@/sanity/image'
 import { formatEventDate } from '@/lib/dateFormat'
+import { FEATURED_CARD_SIZES, GRID_CARD_SIZES } from '@/lib/imageSizes'
 import Image from 'next/image'
 import Link from 'next/link'
 
@@ -28,6 +29,7 @@ export default function EventCard({ event, featured = false, past = false }: Eve
 						src={imageUrl}
 						alt={`Event image for ${event.title}`}
 						fill
+						sizes={featured ? FEATURED_CARD_SIZES : GRID_CARD_SIZES}
 						className={`object-contain transition-[filter] duration-300 ${
 							past
 								? 'grayscale-[60%] brightness-[60%]'

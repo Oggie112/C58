@@ -56,6 +56,8 @@ export default function VolunteerBlock({ block, sectionNumber, headingLevel = 'h
 										src={urlFor(volunteer.photo).width(400).url()}
 										alt={`Photo of ${volunteer.name}`}
 										fill
+										// Grid columns are at least 160px; two columns on phones
+										sizes="(min-width: 768px) 240px, 50vw"
 										className="object-cover grayscale group-hover:grayscale-0 transition-[filter] duration-500"
 									/>
 								) : (

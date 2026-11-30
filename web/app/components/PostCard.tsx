@@ -1,6 +1,7 @@
 import { SanityPost } from '@/types/sanity'
 import { urlFor } from '@/sanity/image'
 import { formatEventDate } from '@/lib/dateFormat'
+import { FEATURED_CARD_SIZES, GRID_CARD_SIZES } from '@/lib/imageSizes'
 import Image from 'next/image'
 import Link from 'next/link'
 
@@ -22,6 +23,7 @@ export default function PostCard({ post, featured = false }: PostCardProps) {
 						src={imageUrl}
 						alt={`Image for ${post.title}`}
 						fill
+						sizes={featured ? FEATURED_CARD_SIZES : GRID_CARD_SIZES}
 						className="object-cover grayscale-[30%] brightness-[85%] transition-[filter] duration-300 group-hover:grayscale-0 group-hover:brightness-100"
 					/>
 				) : (

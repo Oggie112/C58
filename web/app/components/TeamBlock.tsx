@@ -56,6 +56,8 @@ export default function TeamBlock({ block, sectionNumber, headingLevel = 'h2' }:
 										src={urlFor(member.photo).width(600).url()}
 										alt={`Photo of ${member.name}`}
 										fill
+										// Grid columns are at least 220px; one column on phones
+										sizes="(min-width: 768px) 360px, 100vw"
 										className="object-cover grayscale group-hover:grayscale-0 transition-[filter] duration-500"
 									/>
 								) : (

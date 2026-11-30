@@ -101,6 +101,7 @@ export default async function EventPage({ params }: PageProps<'/events/[slug]'>)
 							src={imageUrl}
 							alt={`Event image for ${event.title}`}
 							fill
+							sizes="(min-width: 808px) 760px, 100vw"
 							priority
 							className="object-cover"
 						/>
@@ -163,7 +164,7 @@ export default async function EventPage({ params }: PageProps<'/events/[slug]'>)
 									<li key={entry._key} className="flex items-center gap-4">
 										{photoUrl && (
 											<div className="relative w-12 h-12 shrink-0 overflow-hidden">
-												<Image src={photoUrl} alt={name ?? ''} fill className="object-cover" />
+												<Image src={photoUrl} alt={name ?? ''} fill sizes="48px" className="object-cover" />
 											</div>
 										)}
 										<div className="flex-1">
