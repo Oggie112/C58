@@ -23,6 +23,7 @@ export default function TalentRow({ talent }: TalentRowProps) {
 						src={imageUrl}
 						alt={`Photo of ${talent.name}`}
 						fill
+						sizes="220px"
 						className="object-cover grayscale group-hover:grayscale-0 transition-[filter] duration-500"
 					/>
 				) : (

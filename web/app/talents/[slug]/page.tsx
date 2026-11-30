@@ -51,6 +51,7 @@ export default async function TalentPage({ params }: PageProps<'/talents/[slug]'
 								src={imageUrl}
 								alt={`Photo of ${talent.name}`}
 								fill
+								sizes="(min-width: 1248px) 590px, (min-width: 768px) 50vw, 100vw"
 								priority
 								className="object-cover"
 							/>

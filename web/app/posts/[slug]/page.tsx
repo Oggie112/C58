@@ -65,6 +65,7 @@ export default async function PostPage({ params }: PageProps<'/posts/[slug]'>) {
 							src={imageUrl}
 							alt={`Image for ${post.title}`}
 							fill
+							sizes="(min-width: 808px) 760px, 100vw"
 							priority
 							className="object-cover"
 						/>

@@ -20,6 +20,7 @@ function RowContent({ partner }: PartnerRowProps) {
 						src={logoUrl}
 						alt={`${partner.name} logo`}
 						fill
+						sizes="(min-width: 768px) 280px, 220px"
 						className="object-contain p-6 grayscale group-hover:grayscale-0 transition-[filter] duration-500"
 					/>
 				) : (

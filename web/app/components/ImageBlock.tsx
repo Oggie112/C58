@@ -18,6 +18,7 @@ export default function ImageBlock({ block }: { block: ImageBlockType }) {
 						src={imageUrl}
 						alt={block.caption ?? 'C58 image'}
 						fill
+						sizes="(min-width: 1248px) 1200px, 100vw"
 						className="object-cover"
 					/>
 				</div>
