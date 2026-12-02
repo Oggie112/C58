@@ -79,7 +79,7 @@ Needed by all three documents:
 | **Order access token** | `orders.access_token` | The private order-page link | As the order |
 | **SumUp checkout id** | `orders.provider_session_id` | Matching payments | As the order |
 | **Marketing consent** — yes/no and when | `orders.marketing_opt_in`, `created_at`, `marketing_synced_at` | Evidence of consent | As the order |
-| **IP address + time of each checkout attempt** | `reservation_attempts` | Rate limiting / bot protection | **Up to ~15 minutes** — needed for the 10-minute rate-limit window; a scheduled database job deletes older rows every 5 minutes (C2) |
+| **IP address + time of each checkout attempt** (and of each failed door-scanner sign-in, prefixed `scan-login:`) | `reservation_attempts` | Rate limiting / bot protection; stopping guesses at the staff code | **Up to ~15 minutes** — needed for the 10-minute rate-limit window; a scheduled database job deletes older rows every 5 minutes (C2) |
 | **Card details** | **Never reach C58** — entered on SumUp's hosted page | Payment | SumUp's responsibility |
 
 **Not collected from buyers:** names, phone numbers, postal addresses, dates of birth. No user accounts.
