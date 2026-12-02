@@ -28,3 +28,24 @@ export async function checkRateLimit(ipAddress: string): Promise<{ limited: bool
 
 	return { limited: count >= MAX_ATTEMPTS_PER_WINDOW }
 }
+
+// Door-scanner sign-in (9API.2). Shares the table, so the same pg_cron
+// cleanup and retention apply (compliance C2); the prefix keeps its count
+// apart from checkout's. Only failures count: staff on the venue's WiFi
+// share an IP, and correct sign-ins shouldn't lock each other out. Ten
+// guesses per 10 minutes is nothing against a passphrase-length code.
+const SCAN_LOGIN_KEY_PREFIX = 'scan-login:'
+const MAX_FAILED_SCAN_LOGINS_PER_WINDOW = 10
+
+export async function isScanLoginLimited(ipAddress: string): Promise<boolean> {
+	const cutoff = new Date(Date.now() - WINDOW_MINUTES * 60 * 1000)
+	const [{ count }] = await sql<{ count: number }[]>`
+		select count(*)::int as count from reservation_attempts
+		where ip_address = ${SCAN_LOGIN_KEY_PREFIX + ipAddress} and created_at >= ${cutoff}
+	`
+	return count >= MAX_FAILED_SCAN_LOGINS_PER_WINDOW
+}
+
+export async function recordFailedScanLogin(ipAddress: string): Promise<void> {
+	await sql`insert into reservation_attempts (ip_address) values (${SCAN_LOGIN_KEY_PREFIX + ipAddress})`
+}
