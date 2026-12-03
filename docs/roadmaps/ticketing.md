@@ -12,7 +12,7 @@ Architecture decisions are resolved — see [Decisions](#decisions) — and reco
 | -------- | ------------------------------------------------ | ------------------------------- | --------------------------------- |
 | **CMS**  | Milestone 6 complete                               | —                                  | — |
 | **DB**   | All migrations pushed to live Supabase; RLS enabled on every table (new project trigger covers future tables automatically) | — | — |
-| **API**  | 7API.1–7API.4 complete, real Milestone 7 flow verified end-to-end against the live SumUp sandbox and live Supabase; 8API.1 confirmation email sent via Brevo, retried hourly from Supabase `pg_cron` if it fails (8API.4, 8API.6), with a daily GitHub watchdog that alerts; 8API.3 marketing-list sync built (merge waits on the privacy policy); 8API.5 sale state enforced (editor status, event date, tier windows) and shown live in the ticket picker | Milestone 9 (door operations) | 8API.3 merge: privacy policy must name Brevo |
+| **API**  | 7API.1–7API.4 complete, real Milestone 7 flow verified end-to-end against the live SumUp sandbox and live Supabase; 8API.1 confirmation email sent via Brevo, retried hourly from Supabase `pg_cron` if it fails (8API.4, 8API.6), with a daily GitHub watchdog that alerts; 8API.3 marketing-list sync built (merge waits on the privacy policy); 8API.5 sale state enforced (editor status, event date, tier windows) and shown live in the ticket picker | Milestone 9 Phase A: scan endpoint (9API.1) | 8API.3 merge: privacy policy must name Brevo |
 | **UI**   | 7UI.1/7UI.2/8UI.2/8UI.1/8UI.3 complete — SumUp checkout returns buyers to `/orders/[token]` with a scannable QR per ticket, the confirmation email carries the same QRs as attachments, and `/orders` resends lost tickets | — | — |
 | **QA**   | 7QA.1/7QA.2 complete — concurrency test + full security review, real Turnstile keys live | —                                | — |
 | **DX**   | 6DX.1/8DX.2 complete — Brevo account, `c58.uk` authenticated (branded `mail.c58.uk`), restricted API key, env vars in Vercel; 8DX.1 quota plan written | — | — |
@@ -214,23 +214,50 @@ Architecture decisions are resolved — see [Decisions](#decisions) — and reco
 > [!IMPORTANT]
 > **Goal:** Staff can scan a ticket at the door on a phone, a used/voided code is rejected, and a rare connectivity outage degrades gracefully instead of reopening the double-admission risk. Full design: [`qr-code-ticket.md`](../qr-code-ticket.md).
 
+**Decisions (Milestone 9, 2026-12-02):**
+
+- **Two phases.** **Phase A** (online scanning) is enough to run a door: staff code, the scan endpoint, the `/scan` page with camera, feedback and email search. **Phase B** (the offline admin device: 9API.3, 9UI.4, 9API.4 and the admin code) waits until Phase A has been used at an event; for a rare outage, a **printed door list** and a pen may be enough.
+- **Scans are scoped to one event.** A ticket stays `valid` until scanned, so without this a ticket for next month's event, or an unused one from a past event, would get in tonight. The flip joins `tickets → order_items → orders.event_id`; the scanner opens on today's event (UK date). No migration needed.
+- **Email search, exact match** (case-insensitive), not name: orders store no names. It lists that buyer's tickets for tonight's event; staff tick who's coming in and admit them, each with the same atomic flip as a scan, so a ticket scanned elsewhere meanwhile isn't admitted twice.
+- **One staff code in Vercel**, not per event in Sanity: the Sanity dataset is public, so any field in a published document can be read by anyone.
+- **Library: `barcode-detector`** over `html5-qrcode` (no release since April 2023). It uses the browser's built-in decoder where there is one (Chrome on Android) and a WebAssembly ZXing build elsewhere (iPhone Safari).
+- **Door list** for printing: a saved query in Supabase's SQL editor, exported to CSV, rather than a page. It holds buyers' emails: one copy, shredded after the night.
+
 <a name="m9-doing"><h4>In Progress (Milestone 9)</h4></a>
 
 <a name="m9-todo"><h4>To Do (Milestone 9)</h4></a>
 
-- [ ] 9UI.1. Door scanner page (`/scan`) — phone-camera QR reader (e.g. `html5-qrcode`)
-- [ ] 9UI.2. Feedback layer — vibrate (`navigator.vibrate`) + full-screen colour flash/tick per scan result
-- [ ] 9UI.3. Manual name/email search on `/scan` — same live atomic endpoint as a camera scan, for "no phone/QR" while online
-- [ ] 9API.1. Scan endpoint — atomic check-and-flip (`valid` → `used`, stamps `scanned_at`); rejects/flags already-`used` or `voided`
-- [ ] 9API.2. Two shared access codes: staff code (any device, live-scan only) and admin code (single dedicated device)
+Phase A:
+
+- [ ] 9API.1. Scan endpoint — atomic check-and-flip (`valid` → `used`, stamps `scanned_at`) **for the chosen event only**; explains a rejection (already used and when, cancelled, another event's ticket, unknown code). Plus the email lookup and "admit selected" for 9UI.3
+- [ ] 9UI.1. Door scanner page (`/scan`) — phone-camera QR reader (`barcode-detector`), opening on today's event
+- [ ] 9UI.2. Feedback layer — vibrate (`navigator.vibrate`) + full-screen colour flash/tick per scan result; tier on success, "Used at 21:04" on rejection, running count
+- [ ] 9UI.3. Email search on `/scan` — exact match, lists the buyer's tickets for tonight, select who's coming in and confirm
+- [ ] 9DX.1. Door list query in the README; staff note on the code and the printed list
+
+Phase B (after Phase A has run an event):
+
+- [ ] 9API.2b. Admin code (single dedicated device)
 - [ ] 9API.3. Server-side single-admin-session enforcement — a new admin-code login invalidates/rejects any other concurrent admin session
-- [ ] 9UI.4. Admin-device offline mode — continuously-synced local cache; on connection loss, local flip + queue instead of a live call. Regular devices instead hard-stop with "NO CONNECTION — hand off to admin device" (no local write path on those at all)
+- [ ] 9UI.4. Admin-device offline mode — continuously-synced local cache; on connection loss, local flip + queue instead of a live call. Regular devices instead hard-stop with "NO CONNECTION — hand off to admin device" (no local write path on those at all). The cache would hold buyers' emails on a phone — consider codes only
 - [ ] 9API.4. Reconnect sequencing — admin device drains its queue to the server in order; regular devices refresh their local cache from the server before resuming live scanning
-- [ ] 9DX.1. Staff training note: admin code lives on one dedicated device handed to whoever runs the door that night, not a personal phone
+
+Later:
+
+- [ ] Undo a scan (e.g. the wrong phone scanned) — needs an admin role, since undoing reopens entry; sorted on the door until then
 
 <a name="m9-blocked"><h4>Blocked (Milestone 9)</h4></a>
 
 <a name="m9-done"><h4>Completed (Milestone 9)</h4></a>
+
+- [x] 9API.2. Staff code sign-in (`feat/scan-staff-session`, 2026-12-02)
+  - **`/scan/login`:** the shared `SCAN_STAFF_CODE` in, a signed httpOnly cookie out — `sameSite: strict`, sent only to `/scan`, valid **12 hours**. HMAC-SHA256 with `SCAN_SESSION_SECRET`, and the signature covers the code too, so **changing the code signs every device out**. The code is compared in constant time, ignoring case and extra spaces (typed on phones); the role in the cookie leaves room for Phase B's admin
+  - **Fails closed:** a code under 12 characters or a secret under 32, or either missing, refuses sign-in and invalidates every session. Production-only env vars, so previews stay closed
+  - **Rate limit:** 10 wrong codes per IP per 10 minutes, then locked out for the window — checked before the code, so a locked-out IP learns nothing even from a correct guess. Failures only, so staff on shared venue WiFi don't lock each other out. Stored in `reservation_attempts` under a `scan-login:` prefix — same cleanup job and retention (compliance inventory updated); no migration
+  - **Every page and action checks the session itself** (`requireScanSession`), not a layout. The session read comes first, before the config check: returning early without it let the build prerender `/scan` as a permanent redirect to sign-in. Now `/scan` is a partial prerender — static loading shell, session checked per request. `noindex`
+  - `/scan` is a placeholder (signed in, sign out) until 9UI.1
+  - **Verified:** unit tests for the config, code check and tokens (expiry, forged payload, other secret, code change), and the sign-in action (cookie options, wrong and missing code counted, locked-out IP refused even the right code, unconfigured); the production build run locally — no cookie redirects to sign-in, a valid cookie shows the page, a forged one redirects. Testcontainers test for the limit: locks out on the tenth wrong code, forgets after the window, and its count and checkout's stay apart in both directions. Browser-checked in `next dev`: redirect to sign-in, wrong code, mixed-case code, cookie flags (HttpOnly, Strict, path `/scan`, ~12h), not sent with the public site's requests, edited cookie rejected, sign out, code change signs out, unconfigured, lock-out after 10 wrong codes
+  - **Form:** after a wrong code the field (cleared by React) gets focus back and `aria-invalid`, the error is a `role="alert"` linked by `aria-describedby`; a lock-out leaves focus alone, as retyping can't help. Component test confirmed failing with the refocus removed
 
 ---
 
