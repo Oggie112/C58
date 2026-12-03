@@ -263,6 +263,8 @@ Abandoned reservations are released lazily after 20 minutes (the 15-minute SumUp
 - **Changing the code** (e.g. when someone leaves): update `SCAN_STAFF_CODE` in Vercel and redeploy. Every signed-in device is signed out, because the cookie's signature covers the code.
 - **Closed unless configured:** with either variable missing or too short, sign-in is refused and no session is valid. Previews don't get the variables, so `/scan` stays closed there.
 
+**Admission** (`lib/admitTickets.ts`): a scan flips the ticket from `valid` to `used` in one conditional `UPDATE`, matching only tickets for the event on the door and on paid orders. Postgres row locking means a code gets in once, however many phones scan it at the same moment. A refused scan says why: already used (and when), cancelled, another event's ticket (named), or unknown. A buyer without their QR can be found by the exact email address they bought with (`lib/findTicketsByEmail.ts`), and staff admit the tickets they select with the same flip.
+
 ### Scheduled database jobs
 
 Three **`pg_cron` jobs** run inside Supabase. The Testcontainers database has neither `pg_cron` nor `pg_net`, so these migrations skip themselves there.
