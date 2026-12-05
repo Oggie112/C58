@@ -17,6 +17,7 @@ describe('scanConfigFrom', () => {
 		['no secret', { SCAN_STAFF_CODE: CONFIG.staffCode }],
 		['a PIN-length code', { SCAN_STAFF_CODE: '1234', SCAN_SESSION_SECRET: CONFIG.sessionSecret }],
 		['a code that is mostly spaces', { SCAN_STAFF_CODE: '  door   ', SCAN_SESSION_SECRET: CONFIG.sessionSecret }],
+		['a short code padded with spaces', { SCAN_STAFF_CODE: 'red  sky  now', SCAN_SESSION_SECRET: CONFIG.sessionSecret }],
 		['a short secret', { SCAN_STAFF_CODE: CONFIG.staffCode, SCAN_SESSION_SECRET: 'short' }],
 	])('closes the scanner with %s', (_label, env) => {
 		expect(scanConfigFrom(env)).toBeNull()
@@ -24,14 +25,16 @@ describe('scanConfigFrom', () => {
 })
 
 describe('isStaffCode', () => {
-	it('accepts the code, ignoring case and the spaces a phone keyboard adds', () => {
+	it('accepts the code, ignoring case and spaces', () => {
 		expect(isStaffCode('Copper Lantern Harbour', CONFIG)).toBe(true)
 		expect(isStaffCode('  copper  lantern harbour ', CONFIG)).toBe(true)
+		expect(isStaffCode('copperlanternharbour', CONFIG)).toBe(true)
+		expect(isStaffCode('COPPERLANTERN HARBOUR', CONFIG)).toBe(true)
 	})
 
 	it('rejects anything else', () => {
 		expect(isStaffCode('Copper Lantern', CONFIG)).toBe(false)
-		expect(isStaffCode('CopperLanternHarbour', CONFIG)).toBe(false)
+		expect(isStaffCode('Copper Lantern Harbor', CONFIG)).toBe(false)
 		expect(isStaffCode('', CONFIG)).toBe(false)
 	})
 })

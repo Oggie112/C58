@@ -27,18 +27,19 @@ export interface ScanSession {
 	expiresAt: number
 }
 
+// Typed on a phone at the door: ignore case and spaces, so "Copper Lantern
+// Harbour", "copper lantern harbour" and "copperlanternharbour" all match
+function normaliseCode(code: string): string {
+	return code.replace(/\s+/g, '').toLowerCase()
+}
+
 export function scanConfigFrom(env: Record<string, string | undefined>): ScanConfig | null {
 	const staffCode = env.SCAN_STAFF_CODE
 	const sessionSecret = env.SCAN_SESSION_SECRET
-	if (!staffCode || staffCode.trim().length < MIN_STAFF_CODE_LENGTH) return null
+	// Measured as compared, so spaces can't pad a short code past the minimum
+	if (!staffCode || normaliseCode(staffCode).length < MIN_STAFF_CODE_LENGTH) return null
 	if (!sessionSecret || sessionSecret.length < MIN_SESSION_SECRET_LENGTH) return null
 	return { staffCode, sessionSecret }
-}
-
-// Typed on a phone at the door: ignore case and stray spaces, which
-// autocapitalise and autocorrect add
-function normaliseCode(code: string): string {
-	return code.trim().replace(/\s+/g, ' ').toLowerCase()
 }
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest()
