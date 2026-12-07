@@ -111,8 +111,8 @@ BREVO_REPLY_TO_EMAIL=your_reply_to_address
 CRON_SECRET=your_cron_secret
 
 # --- Door scanner (server-only) ---
-# Leave unset to keep /scan closed. Staff code: 12+ characters, e.g. three
-# random words; case and extra spaces are ignored when typed
+# Leave unset to keep /scan closed. Staff code: 12+ characters not counting
+# spaces, e.g. three random words; case and spaces are ignored when typed
 SCAN_STAFF_CODE=your_staff_passphrase
 SCAN_SESSION_SECRET=your_scan_session_secret
 
@@ -264,6 +264,12 @@ Abandoned reservations are released lazily after 20 minutes (the 15-minute SumUp
 - **Closed unless configured:** with either variable missing or too short, sign-in is refused and no session is valid. Previews don't get the variables, so `/scan` stays closed there.
 
 **Admission** (`lib/admitTickets.ts`): a scan flips the ticket from `valid` to `used` in one conditional `UPDATE`, matching only tickets for the event on the door and on paid orders. Postgres row locking means a code gets in once, however many phones scan it at the same moment. A refused scan says why: already used (and when), cancelled, another event's ticket (named), or unknown. A buyer without their QR can be found by the exact email address they bought with (`lib/findTicketsByEmail.ts`), and staff admit the tickets they select with the same flip.
+
+**The page:** `/scan` opens on the **door night's** event: the UK date, or until 06:00 the day before, so a 00:30 scan is still Saturday's (`lib/doorNight.ts`). With no event that night, several, or "Change event", staff pick from events with ticketing within 14 days either side. When everyone found by an email search is admitted, the search clears for the next guest.
+
+**Testing on a phone:** the camera needs **https** (or `localhost`). Run a production build (`npm run build && npm run start`) and open it through a tunnel such as `cloudflared tunnel --url http://localhost:3000`. `next dev` won't work through a tunnel: it refuses requests from other hostnames unless they're listed in `allowedDevOrigins`. The local build won't see Sanity edits made after it was built, and a rebuild reuses cached Sanity responses, because the revalidate webhook only reaches production. After editing in Studio, delete `.next/cache/fetch-cache` and rebuild. Online sales close on the event's date, so date a test event tomorrow if you need to buy tickets for it. The scanner still finds it, because its window is 14 days either side.
+
+**QR decoder:** where the phone has no built-in QR decoder (e.g. iPhone Safari), the scanner uses a WebAssembly one. `npm install` copies it from `node_modules` into `public/zxing/` (a `postinstall` script, `scripts/copy-zxing-wasm.mjs`; the folder is ignored by Git), so it's served from our own site rather than a third-party CDN. After `npm install --ignore-scripts`, run `node scripts/copy-zxing-wasm.mjs` yourself.
 
 ### Scheduled database jobs
 

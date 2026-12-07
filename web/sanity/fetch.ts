@@ -2,7 +2,8 @@ import { cacheLife } from "next/cache"
 import { sanityFetch } from "./live"
 import type { FetchOptions } from "./fetchOptions"
 import { SanityEvent, SanityEventWithDetails, SanityEventDetails, SanityPage, SanityPost, SanitySiteSettings, SanityTalent } from "../types/sanity"
-import { ALL_EVENT_SLUGS_QUERY, EVENT_BY_DETAILS_ID_QUERY, EVENT_BY_SLUG_QUERY, EVENT_DETAILS_BY_ID_QUERY } from "./queries/event-details"
+import { ALL_EVENT_SLUGS_QUERY, DOOR_EVENTS_QUERY, EVENT_BY_DETAILS_ID_QUERY, EVENT_BY_SLUG_QUERY, EVENT_DETAILS_BY_ID_QUERY } from "./queries/event-details"
+import type { DoorEvent } from "../lib/doorNight"
 import { ALL_PAGE_SLUGS_QUERY, PAGE_BY_SLUG_QUERY } from "./queries/page-builder"
 import { GET_SITE_SETTINGS } from "./queries/singleton"
 import { ALL_POST_SLUGS_QUERY, POST_BY_SLUG_QUERY } from "./queries/posts"
@@ -44,6 +45,16 @@ export async function getEventByDetailsId(
 	'use cache'
 	const { data } = await sanityFetch({ query: EVENT_BY_DETAILS_ID_QUERY, params: { id: eventDetailsId }, ...options })
 	return data as Pick<SanityEvent, 'title' | 'slug' | 'date' | 'time' | 'location'> | null
+}
+
+// Events the door scanner can open on, dated between `from` and `to`
+// (YYYY-MM-DD), soonest first
+export async function getDoorEvents(from: string, to: string, options: FetchOptions): Promise<DoorEvent[]> {
+	'use cache'
+	const { data } = await sanityFetch({ query: DOOR_EVENTS_QUERY, params: { from, to }, ...options })
+	return [...(data as DoorEvent[])].sort(
+		(a, b) => a.date.localeCompare(b.date) || (a.title ?? '').localeCompare(b.title ?? ''),
+	)
 }
 
 export async function getAllPageSlugs(options: FetchOptions): Promise<Array<{ slug: string }>> {

@@ -98,3 +98,15 @@ export const EVENT_DETAILS_BY_ID_QUERY = defineQuery(/* groq */ `
 		}
 	}
 `)
+
+// Events the door scanner can open on (9UI.1): every eventDetails whose
+// event falls between $from and $to (YYYY-MM-DD, compared as strings) —
+// only events with eventDetails sell tickets through us. The _id is what
+// orders store as event_id. Sorted in code (lib/doorNight.ts callers).
+export const DOOR_EVENTS_QUERY = defineQuery(/* groq */ `
+	*[_type == "eventDetails" && defined(event) && event->date >= $from && event->date <= $to] {
+		"eventDetailsId": _id,
+		"title": event->title,
+		"date": event->date
+	}
+`)
