@@ -22,7 +22,7 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "sanity": "^5.31.1",
-    "sanity-plugin-media": "^4.3.1",
+    "sanity-plugin-media": "^6.6.7",
     "styled-components": "^6.1.18"
   },
   "devDependencies": {
