@@ -12,7 +12,7 @@ Architecture decisions are resolved — see [Decisions](#decisions) — and reco
 | -------- | ------------------------------------------------ | ------------------------------- | --------------------------------- |
 | **CMS**  | Milestone 6 complete                               | —                                  | — |
 | **DB**   | All migrations pushed to live Supabase; RLS enabled on every table (new project trigger covers future tables automatically) | — | — |
-| **API**  | 7API.1–7API.4 complete, real Milestone 7 flow verified end-to-end against the live SumUp sandbox and live Supabase; 8API.1 confirmation email sent via Brevo, retried hourly from Supabase `pg_cron` if it fails (8API.4, 8API.6), with a daily GitHub watchdog that alerts; 8API.3 marketing-list sync built (merge waits on the privacy policy); 8API.5 sale state enforced (editor status, event date, tier windows) and shown live in the ticket picker | Milestone 9 Phase A: the door list (9DX.1) | 8API.3 merge: privacy policy must name Brevo |
+| **API**  | 7API.1–7API.4 complete, real Milestone 7 flow verified end-to-end against the live SumUp sandbox and live Supabase; 8API.1 confirmation email sent via Brevo, retried hourly from Supabase `pg_cron` if it fails (8API.4, 8API.6), with a daily GitHub watchdog that alerts; 8API.3 marketing-list sync built (merge waits on the privacy policy); 8API.5 sale state enforced (editor status, event date, tier windows) and shown live in the ticket picker | Milestone 9 Phase A complete; Phase B after it has run an event | 8API.3 merge: privacy policy must name Brevo |
 | **UI**   | 7UI.1/7UI.2/8UI.2/8UI.1/8UI.3 complete — SumUp checkout returns buyers to `/orders/[token]` with a scannable QR per ticket, the confirmation email carries the same QRs as attachments, and `/orders` resends lost tickets | — | — |
 | **QA**   | 7QA.1/7QA.2 complete — concurrency test + full security review, real Turnstile keys live | —                                | — |
 | **DX**   | 6DX.1/8DX.2 complete — Brevo account, `c58.uk` authenticated (branded `mail.c58.uk`), restricted API key, env vars in Vercel; 8DX.1 quota plan written | — | — |
@@ -227,10 +227,6 @@ Architecture decisions are resolved — see [Decisions](#decisions) — and reco
 
 <a name="m9-todo"><h4>To Do (Milestone 9)</h4></a>
 
-Phase A:
-
-- [ ] 9DX.1. Door list query in the README; staff note on the code and the printed list
-
 Phase B (after Phase A has run an event):
 
 - [ ] 9API.2b. Admin code (single dedicated device)
@@ -246,6 +242,10 @@ Later:
 <a name="m9-blocked"><h4>Blocked (Milestone 9)</h4></a>
 
 <a name="m9-done"><h4>Completed (Milestone 9)</h4></a>
+
+- [x] 9DX.1. Door list and staff guide (`feat/door-list`, 2026-12-07) — **completes Phase A**
+  - **Door list:** `supabase/queries/door-list.sql`, run by hand in Supabase's SQL editor with the event's Event Details ID pasted in, exported to CSV, one copy printed. Every paid ticket for the event by buyer email: how many they have, tier, code, any scan time so far (UK time), an empty **In** column. Cancelled tickets, unpaid and refunded orders left out. A file rather than a README snippet, so `web/tests/doorList.test.ts` can run it as written against seeded data (a schema change can't quietly break it); removing the cancelled-ticket filter fails it
+  - **Staff guide:** `docs/door-staff.md`, one page to print or send round — signing in, keeping the code private, what each screen means, no QR, the door list when the connection drops, shredding it after. **After an outage, when the door is quiet enough, type the codes ticked on paper into the scanner**, so they're marked used and a screenshot of the same ticket can't get in later
 
 - [x] 9UI.1–9UI.3. The scanner page (`feat/scan-page`, 2026-12-05)
   - **Which event (9UI.1):** the **door night** is the UK date, or until **06:00** the day before (`lib/doorNight.ts`) — one date, so at 00:30 it's still Saturday's event. The night's only event opens straight away; none or several, or "Change event", shows a picker of events with ticketing **within 14 days either side** (`getDoorEvents`, new `DOOR_EVENTS_QUERY`), so a wrongly dated event can still be chosen. Picked via `?event=`, honoured only if it's in that window. The scanner covers the whole screen (site navigation included)
