@@ -27,7 +27,7 @@ Website for C58 — a St Neots-based events company. Built with Next.js and Sani
 c58/
 ├── web/          # Next.js frontend + ticketing API (server actions, webhooks)
 ├── studio/       # Sanity Studio
-├── supabase/     # Postgres migrations (Supabase CLI)
+├── supabase/     # Postgres migrations (Supabase CLI); queries/ run by hand
 ├── docs/         # Roadmaps, ADRs, architecture notes
 └── plans/        # Animation improvement plans
 ```
@@ -268,6 +268,8 @@ Abandoned reservations are released lazily after 20 minutes (the 15-minute SumUp
 **The page:** `/scan` opens on the **door night's** event: the UK date, or until 06:00 the day before, so a 00:30 scan is still Saturday's (`lib/doorNight.ts`). With no event that night, several, or "Change event", staff pick from events with ticketing within 14 days either side. When everyone found by an email search is admitted, the search clears for the next guest.
 
 **Testing on a phone:** the camera needs **https** (or `localhost`). Run a production build (`npm run build && npm run start`) and open it through a tunnel such as `cloudflared tunnel --url http://localhost:3000`. `next dev` won't work through a tunnel: it refuses requests from other hostnames unless they're listed in `allowedDevOrigins`. The local build won't see Sanity edits made after it was built, and a rebuild reuses cached Sanity responses, because the revalidate webhook only reaches production. After editing in Studio, delete `.next/cache/fetch-cache` and rebuild. Online sales close on the event's date, so date a test event tomorrow if you need to buy tickets for it. The scanner still finds it, because its window is 14 days either side.
+
+**Door list:** a printed fallback in case the scanners lose their connection. On the day, run [`supabase/queries/door-list.sql`](supabase/queries/door-list.sql) in Supabase's SQL editor. First replace `PASTE_EVENT_DETAILS_ID` with the event's Event Details ID (in Studio, open the document, then **⋯ → Inspect → `_id`**). Export the result to CSV and print **one copy**. It lists every paid ticket by buyer email, with the tier, the code, any scan time so far, and an empty **In** column for ticking. It holds email addresses, so shred it after the night and delete the CSV. A test runs the file as written (`web/tests/doorList.test.ts`), so a schema change can't silently break it. The guide for staff on the night is [`docs/door-staff.md`](docs/door-staff.md).
 
 **QR decoder:** where the phone has no built-in QR decoder (e.g. iPhone Safari), the scanner uses a WebAssembly one. `npm install` copies it from `node_modules` into `public/zxing/` (a `postinstall` script, `scripts/copy-zxing-wasm.mjs`; the folder is ignored by Git), so it's served from our own site rather than a third-party CDN. After `npm install --ignore-scripts`, run `node scripts/copy-zxing-wasm.mjs` yourself.
 
