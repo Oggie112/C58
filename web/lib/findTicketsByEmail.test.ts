@@ -25,15 +25,17 @@ describe('findTicketsByEmail', () => {
 		const first = await seedOrder(sql, {
 			eventId: TONIGHT,
 			email: 'Sam@Example.com',
-			tickets: [{ tierName: 'General Admission' }, { tierName: 'General Admission', status: 'used', scannedAt }],
+			// Different tiers at the same price, so the tier name decides their
+			// order: two of the same tier tie down to random UUIDs
+			tickets: [{ tierName: 'General Admission', status: 'used', scannedAt }, { tierName: 'Early Bird' }],
 		})
 		const second = await seedOrder(sql, { eventId: TONIGHT, email: 'sam@example.com', tickets: [{ tierName: 'VIP' }] })
 
 		const tickets = await findTicketsByEmail('  SAM@example.COM ', TONIGHT)
 
 		expect(tickets).toEqual([
-			{ id: first[0].id, code: first[0].code, tierName: 'General Admission', status: 'valid', scannedAt: null },
-			{ id: first[1].id, code: first[1].code, tierName: 'General Admission', status: 'used', scannedAt },
+			{ id: first[1].id, code: first[1].code, tierName: 'Early Bird', status: 'valid', scannedAt: null },
+			{ id: first[0].id, code: first[0].code, tierName: 'General Admission', status: 'used', scannedAt },
 			{ id: second[0].id, code: second[0].code, tierName: 'VIP', status: 'valid', scannedAt: null },
 		])
 	})
