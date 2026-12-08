@@ -1,4 +1,5 @@
-import SignInForm from './SignInForm'
+import CodeSignInForm from '@/app/components/CodeSignInForm'
+import { signIn } from './actions'
 
 export default function ScanLoginPage() {
 	return (
@@ -9,7 +10,7 @@ export default function ScanLoginPage() {
 				<h1 className="font-display font-bold text-display uppercase leading-[0.9] tracking-[0.04em] text-c58-white mb-10">
 					Door sign-in
 				</h1>
-				<SignInForm />
+				<CodeSignInForm action={signIn} label="Staff code" />
 			</div>
 		</article>
 	)

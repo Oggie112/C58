@@ -1,12 +1,21 @@
 'use client'
 
 import { useActionState, useEffect, useRef } from 'react'
-import { signIn, type SignInState } from './actions'
+import type { SignInState } from '@/lib/codeSignIn'
+
+// Sign-in to a staff area (door, admin) with its shared code. The area's
+// server action does the checking: see lib/codeSignIn.ts.
 
 const initialState: SignInState = { status: 'idle' }
 
-export default function SignInForm() {
-	const [state, formAction, isPending] = useActionState(signIn, initialState)
+interface CodeSignInFormProps {
+	action: (state: SignInState, formData: FormData) => Promise<SignInState>
+	// e.g. "Staff code", "Admin code"
+	label: string
+}
+
+export default function CodeSignInForm({ action, label }: CodeSignInFormProps) {
+	const [state, formAction, isPending] = useActionState(action, initialState)
 	const codeInput = useRef<HTMLInputElement>(null)
 
 	// Wrong code: React has already cleared the field, so put the cursor
@@ -20,14 +29,14 @@ export default function SignInForm() {
 		<form action={formAction}>
 			<div className="mb-8">
 				<label
-					htmlFor="staff-code"
+					htmlFor="sign-in-code"
 					className="block font-body text-label text-c58-subtle uppercase tracking-[0.15em] mb-2"
 				>
-					Staff code
+					{label}
 				</label>
 				<input
 					ref={codeInput}
-					id="staff-code"
+					id="sign-in-code"
 					name="code"
 					type="password"
 					required
@@ -37,13 +46,13 @@ export default function SignInForm() {
 					autoCorrect="off"
 					spellCheck={false}
 					aria-invalid={state.status === 'wrong_code'}
-					aria-describedby={state.message ? 'staff-code-error' : undefined}
+					aria-describedby={state.message ? 'sign-in-code-error' : undefined}
 					className="w-full bg-transparent border border-c58-border text-c58-white px-4 py-3 font-body text-body focus:border-c58-ice-border focus:outline-none transition-colors duration-200"
 				/>
 			</div>
 
 			{state.message && (
-				<p id="staff-code-error" className="font-body text-body text-c58-subtle mb-4" role="alert">
+				<p id="sign-in-code-error" className="font-body text-body text-c58-subtle mb-4" role="alert">
 					{state.message}
 				</p>
 			)}
