@@ -23,6 +23,7 @@ description: C58 events landing page — Sanity CMS to Next.js, deployed on Verc
   - [Milestone 4: Launch Ready](#m4)
   - [Milestone 5: Polish & Completeness](#m5)
 - [Progress Map](#map)
+- [Periodic Checks](#periodic-checks)
 - [Out of Scope](#out-of-scope)
 
 ---
@@ -202,6 +203,17 @@ classDef mile fill:#9ff
 ```
 
 ---
+
+<a name="periodic-checks"></a>
+
+## Periodic Checks
+
+Not milestones: things to revisit every month or two, or when a trigger below happens. Last reviewed 2026-12-08.
+
+- [ ] **Sanity Studio 5 → 6.** Studio is on 5.31 (`maintenance-v5`; no 5.x release since August 2026). The latest majors of `sanity-plugin-media` (v7) and `@sanity/orderable-document-list` (v3) need Studio `^6.27`, so plugin fixes will increasingly skip v5. Checked 2026-12-07: no config changes needed (we use none of the removed options), but a dry run audited **worse** (26 findings, 10 high vs 23 and 6 today), all Sanity CLI tooling. **Do it when:** a fix we need is v6-only, a Studio 5 security issue goes unpatched, or before moving to 7. **Test:** search (new `groq2024` default), rich-text editing (new editor engine), orderable lists, Media, Presentation with draft mode on and off. Merging deploys the Studio (`deploy-studio.yml`)
+- [ ] **Sanity 7 (Studio and site).** In pre-release (`next-major`); needs **React 19.3+** and **Node 24.11+**. `web/` is already on React 19.3.1. `next-sanity` 13's peer range already accepts `^7.0.0-0`, which is what broke `npm audit fix` in `web/` (PR #80): watch that npm doesn't pull a pre-release in. **Do it when:** 7 is stable and `next-sanity` and our plugins support it; Studio 6 first
+- [ ] **Next.js security releases.** Roughly monthly in 2026, often in Cache Components and `use cache`, which the site uses throughout. Check the [Next.js blog](https://nextjs.org/blog) and stay on the latest 16.x patch (16.5.1 as of 2026-12-07). `npm audit` only flags them once we're behind
+- [ ] **`npm audit` in `web/` and `studio/`.** Remaining findings are Sanity CLI tooling the site never imports (PRs #80, #81). Never `--force`: it downgrades `next-sanity` and `sanity`
 
 <a name="out-of-scope"></a>
 
