@@ -116,6 +116,12 @@ CRON_SECRET=your_cron_secret
 SCAN_STAFF_CODE=your_staff_passphrase
 SCAN_SESSION_SECRET=your_scan_session_secret
 
+# --- Admin: orders and refunds (server-only) ---
+# Leave unset to keep /admin closed. A different code and secret from the
+# door's. Code: 20+ characters not counting spaces, e.g. four random words
+ADMIN_CODE=your_admin_passphrase
+ADMIN_SESSION_SECRET=your_admin_session_secret
+
 # --- Feature switches (optional) ---
 # Marketing opt-in: off unless exactly "true" (checkbox hidden, nothing synced
 # to Brevo). Leave unset until the privacy policy covers marketing.
@@ -147,6 +153,8 @@ Where to get each value:
 | `CRON_SECRET` | Generate a long random value, e.g. `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`. Set the **same value** in Vercel and as a GitHub Actions secret (see [GitHub Actions secrets](#github-actions-secrets)) |
 | `SCAN_STAFF_CODE` | Chosen by you: the code door staff type at `/scan/login`. At least 12 characters (shorter keeps the scanner closed); three random words work well. **Production only** in Vercel, so previews stay closed. Changing it signs every device out, and needs a redeploy (see [Door scanner](#door-scanner)) |
 | `SCAN_SESSION_SECRET` | A long random value (32+ characters), generated like `CRON_SECRET`. Signs the scanner's session cookie; changing it also signs every device out |
+| `ADMIN_CODE` | Chosen by you, **different from the staff code**: the code the 2–3 people who handle refunds type at `/admin/login`. At least 20 characters not counting spaces; four random words work well. **Production only** in Vercel. Changing it signs every admin out (see [Admin](#admin)) |
+| `ADMIN_SESSION_SECRET` | A long random value (32+ characters), generated like `CRON_SECRET`, **different from `SCAN_SESSION_SECRET`**. Signs the admin session cookie |
 | Turnstile keys | Cloudflare dashboard → **Turnstile**. Add `localhost` to the widget's hostname allowlist for local dev |
 | `NEXT_PUBLIC_BEHOLD_FEED_ID` | [behold.so](https://behold.so) feed settings |
 
@@ -257,7 +265,7 @@ Abandoned reservations are released lazily after 20 minutes (the 15-minute SumUp
 
 ### Door scanner
 
-`/scan` is the staff-only door scanner (Milestone 9, in progress). There are no accounts: staff sign in at `/scan/login` with the shared `SCAN_STAFF_CODE`, which sets a signed, httpOnly cookie, sent only to `/scan` and valid for 12 hours (`lib/scanSession.ts`, `lib/scanAuth.ts`). Every scanner page and server action checks the session itself.
+`/scan` is the staff-only door scanner (Milestone 9, in progress). There are no accounts: staff sign in at `/scan/login` with the shared `SCAN_STAFF_CODE`, which sets a signed, httpOnly cookie, sent only to `/scan` and valid for 12 hours. The session code is shared with the [admin area](#admin): `lib/sessionToken.ts` (`DOOR_SESSION`), `lib/sessionAuth.ts`, `lib/codeSignIn.ts`, with `lib/scanAuth.ts` as the scanner's entry point. Every scanner page and server action checks the session itself.
 
 - **Wrong codes** are limited to 10 per IP per 10 minutes. Only failures count, so staff sharing the venue's WiFi don't lock each other out. The attempts share `reservation_attempts` with checkout, under a `scan-login:` prefix, so the same cleanup job applies.
 - **Changing the code** (e.g. when someone leaves): update `SCAN_STAFF_CODE` in Vercel and redeploy. Every signed-in device is signed out, because the cookie's signature covers the code.
@@ -272,6 +280,17 @@ Abandoned reservations are released lazily after 20 minutes (the 15-minute SumUp
 **Door list:** a printed fallback in case the scanners lose their connection. On the day, run [`supabase/queries/door-list.sql`](supabase/queries/door-list.sql) in Supabase's SQL editor. First replace `PASTE_EVENT_DETAILS_ID` with the event's Event Details ID (in Studio, open the document, then **⋯ → Inspect → `_id`**). Export the result to CSV and print **one copy**. It lists every paid ticket by buyer email, with the tier, the code, any scan time so far, and an empty **In** column for ticking. It holds email addresses, so shred it after the night and delete the CSV. A test runs the file as written (`web/tests/doorList.test.ts`), so a schema change can't silently break it. The guide for staff on the night is [`docs/door-staff.md`](docs/door-staff.md).
 
 **QR decoder:** where the phone has no built-in QR decoder (e.g. iPhone Safari), the scanner uses a WebAssembly one. `npm install` copies it from `node_modules` into `public/zxing/` (a `postinstall` script, `scripts/copy-zxing-wasm.mjs`; the folder is ignored by Git), so it's served from our own site rather than a third-party CDN. After `npm install --ignore-scripts`, run `node scripts/copy-zxing-wasm.mjs` yourself.
+
+### Admin
+
+`/admin` is for the 2–3 people who handle orders and refunds (Milestone 10, in progress). Sign-in works like the scanner's, with its own settings (`ADMIN_SESSION` in `lib/sessionToken.ts`; pages and actions call `requireAdminSession()` from `lib/adminAuth.ts`):
+
+- **Its own code and secret** (`ADMIN_CODE`, `ADMIN_SESSION_SECRET`): the door staff code doesn't open it, and either area's code can be changed without signing the other out. The session's role is signed too, so even a door session copied into the admin cookie is refused.
+- **A longer code** (20+ characters not counting spaces) and a **2-hour session**, in a cookie sent only to `/admin`.
+- **Wrong codes** are limited as the scanner's, counted separately under an `admin-login:` prefix.
+- **Closed unless configured**, like the scanner. Changing `ADMIN_CODE` in Vercel and redeploying signs every admin out.
+
+Until the orders search arrives (10UI.1), `/admin` only shows that you're signed in.
 
 ### Scheduled database jobs
 
@@ -356,7 +375,7 @@ Jest runs two projects: `*.test.ts` under Node and `*.test.tsx` under jsdom. `li
 
 The frontend deploys automatically to Vercel on push to `main`. No manual steps required.
 
-**Required Vercel environment variables** — add every variable from `web/.env.local` to the Vercel project settings (for **Production**), with `NEXT_PUBLIC_SITE_URL` set to the deployed domain, plus the production-only `SANITY_REVALIDATE_SECRET`, `CRON_SECRET`, `SCAN_STAFF_CODE` and `SCAN_SESSION_SECRET`. `NEXT_PUBLIC_*` values are inlined at build time, so changing one needs a **redeploy**; server-only values are read at runtime but still only reach existing deployments after a redeploy.
+**Required Vercel environment variables** — add every variable from `web/.env.local` to the Vercel project settings (for **Production**), with `NEXT_PUBLIC_SITE_URL` set to the deployed domain, plus the production-only `SANITY_REVALIDATE_SECRET`, `CRON_SECRET`, `SCAN_STAFF_CODE`, `SCAN_SESSION_SECRET`, `ADMIN_CODE` and `ADMIN_SESSION_SECRET`. `NEXT_PUBLIC_*` values are inlined at build time, so changing one needs a **redeploy**; server-only values are read at runtime but still only reach existing deployments after a redeploy.
 
 > **`NEXT_PUBLIC_SITE_URL` must be the exact canonical address, `https://www.c58.uk`** — not `c58.uk` or `c58.vercel.app`, which redirect to it. It builds the URLs that SumUp calls back (the payment webhook) and that emails link to, and SumUp's webhook doesn't follow redirects. Get it wrong and payments still go through, but orders stay `pending` until the buyer clicks back to the site — seen in production on 2026-11-05, when it pointed at a redirecting domain.
 
