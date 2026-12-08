@@ -310,7 +310,6 @@ Later:
 
 <a name="m10-todo"><h4>To Do (Milestone 10)</h4></a>
 
-- [ ] 10API.4. Admin sign-in — `ADMIN_CODE`, `role: 'admin'`, `/admin` cookie (Phase B's 9API.2b builds on it)
 - [ ] 10API.1–10API.3. Refund core — SumUp transaction lookup and refund, the claim → refund → void-and-release sequence, migration (`refunding` status, `orders.refunded_at`)
 - [ ] 10UI.1. `/admin/orders` search, order page and refund confirmation
 - [ ] 10API.5. Refund email to the buyer (Brevo)
@@ -324,6 +323,11 @@ Later:
 <a name="m10-blocked"><h4>Blocked (Milestone 10)</h4></a>
 
 <a name="m10-done"><h4>Completed (Milestone 10)</h4></a>
+
+- [x] 10API.4. Admin sign-in (`feat/admin-sign-in`, 2026-12-08)
+  - **One sign-in, two areas:** the scanner's code sign-in made generic rather than copied — `lib/sessionToken.ts` (replaces `scanSession.ts`) signs and checks cookies for a `SessionKind`; `DOOR_SESSION` keeps the door's values, `ADMIN_SESSION` uses `ADMIN_CODE`/`ADMIN_SESSION_SECRET`, a 20-character minimum, **2 hours**, cookie `c58_admin` sent only to `/admin`. Shared `lib/sessionAuth.ts`, `lib/codeSignIn.ts` and `app/components/CodeSignInForm.tsx`; wrong codes rate-limited per area (`scan-login:`, `admin-login:`)
+  - **Kept apart:** a session is only accepted by its own area — separate secrets first, the signed role second (tested with both areas given the same code and secret). The door code doesn't open admin
+  - **`/admin`:** sign-in page and a placeholder "Signed in" page with Sign out, hidden from search engines, until 10UI.1. Closed unless configured. Door sessions already signed in keep working (cookie format unchanged)
 
 ---
 
