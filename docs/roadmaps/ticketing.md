@@ -12,7 +12,7 @@ Architecture decisions are resolved — see [Decisions](#decisions) — and reco
 | -------- | ------------------------------------------------ | ------------------------------- | --------------------------------- |
 | **CMS**  | Milestone 6 complete                               | —                                  | — |
 | **DB**   | All migrations pushed to live Supabase; RLS enabled on every table (new project trigger covers future tables automatically) | — | — |
-| **API**  | 7API.1–7API.4 complete, real Milestone 7 flow verified end-to-end against the live SumUp sandbox and live Supabase; 8API.1 confirmation email sent via Brevo, retried hourly from Supabase `pg_cron` if it fails (8API.4, 8API.6), with a daily GitHub watchdog that alerts; 8API.3 marketing-list sync built (merge waits on the privacy policy); 8API.5 sale state enforced (editor status, event date, tier windows) and shown live in the ticket picker | Milestone 9 Phase A complete; Phase B after it has run an event | 8API.3 merge: privacy policy must name Brevo |
+| **API**  | 7API.1–7API.4 complete, real Milestone 7 flow verified end-to-end against the live SumUp sandbox and live Supabase; 8API.1 confirmation email sent via Brevo, retried hourly from Supabase `pg_cron` if it fails (8API.4, 8API.6), with a daily GitHub watchdog that alerts; 8API.3 marketing-list sync built (merge waits on the privacy policy); 8API.5 sale state enforced (editor status, event date, tier windows) and shown live in the ticket picker | Milestone 10 (refunds): admin sign-in (10API.4), then the refund core; Milestone 9 Phase B after Phase A has run an event | 8API.3 merge: privacy policy must name Brevo |
 | **UI**   | 7UI.1/7UI.2/8UI.2/8UI.1/8UI.3 complete — SumUp checkout returns buyers to `/orders/[token]` with a scannable QR per ticket, the confirmation email carries the same QRs as attachments, and `/orders` resends lost tickets | — | — |
 | **QA**   | 7QA.1/7QA.2 complete — concurrency test + full security review, real Turnstile keys live | —                                | — |
 | **DX**   | 6DX.1/8DX.2 complete — Brevo account, `c58.uk` authenticated (branded `mail.c58.uk`), restricted API key, env vars in Vercel; 8DX.1 quota plan written | — | — |
@@ -229,7 +229,7 @@ Architecture decisions are resolved — see [Decisions](#decisions) — and reco
 
 Phase B (after Phase A has run an event):
 
-- [ ] 9API.2b. Admin code (single dedicated device)
+- [ ] 9API.2b. Admin code (single dedicated device) — build on Milestone 10's admin sign-in (10API.4) rather than a second scheme
 - [ ] 9API.3. Server-side single-admin-session enforcement — a new admin-code login invalidates/rejects any other concurrent admin session
 - [ ] 9UI.4. Admin-device offline mode — continuously-synced local cache; on connection loss, local flip + queue instead of a live call. Regular devices instead hard-stop with "NO CONNECTION — hand off to admin device" (no local write path on those at all). The cache would hold buyers' emails on a phone — consider codes only
 - [ ] 9API.4. Reconnect sequencing — admin device drains its queue to the server in order; regular devices refresh their local cache from the server before resuming live scanning
@@ -280,14 +280,46 @@ Later:
 > [!IMPORTANT]
 > **Goal:** Full-order refunds work end-to-end (v1 — no partial refunds), and the whole flow is documented for client handover.
 
+**SumUp, from its docs (2026-12-08):**
+
+- Refunds take the **transaction** id, not the checkout id we store: read it at refund time from `GET /v0.1/checkouts/{id}` → `transactions[].id`
+- `POST /v1.0/merchants/{merchant_code}/payments/{transaction_id}/refunds`, empty body = full refund, API key accepted. An older guide documents `/v0.1/me/refund/{txn_id}` (pounds, 204, OAuth) instead, and sandbox support for refunds isn't documented: **prove the endpoint in the sandbox first**, or with one small real purchase
+- **No refund webhook** (the only event is a checkout status change): a refund made in SumUp's dashboard or app never reaches the site, and **the tickets stay valid at the door**. Refunds go through the site only
+- SumUp keeps its fee on the original payment. A repeat refund isn't documented (probably `409`): re-read the transaction and treat `REFUNDED` as done
+
+**Decisions (Milestone 10, 2026-12-08):**
+
+- **No right to a refund:** tickets for a leisure event on a specific date are exempt from the 14-day cooling-off period (Consumer Contracts Regulations, reg. 28(1)(g)). Refunds follow the policy already decided for the ticket T&Cs ([compliance inventory](../compliance-inventory.md) D4): **owed if C58 cancels**, on request for a postponement (within a set window) or a materially different event, otherwise at the organiser's discretion
+- **An admin page in the site** (not a script, not SumUp's app plus marking it here): the client refunds without a developer, and buyers never start a refund themselves
+- **One shared admin code** for the 2–3 people who refund: no per-person accounts, so no record of *who*; each refund records its time
+- **Places go back on sale** if the event hasn't happened
+- **No refund once a ticket on the order has been scanned:** a manager deals with it outside the system
+- **The buyer is emailed:** refunded, tickets cancelled
+- **Cancelling a whole event** (refund every order) is later; one order at a time until then. It's what a cancellation obliges, so it comes first after v1
+- **Order of steps,** so a buyer can never have their money back and valid tickets: claim the order `paid` → `refunding` in one conditional `UPDATE` (two clicks can't both refund; the door refuses its tickets meanwhile) → SumUp refund (success, or `409` with the transaction confirmed `REFUNDED`) → one transaction voids the tickets, sets `refunded` and `refunded_at`, releases the stock. If SumUp fails, back to `paid`, and a retry is safe
+- **The page:** `/admin/orders` finds orders by **exact** email or ticket code, across events (paid and refunded only, upcoming first, event named from Sanity); no list of every order. `/admin/orders/[id]` shows the order and its tickets read-only (also the "order status" view), with **Refund** only when allowed; the confirmation states the amount on its button and what happens (tickets cancelled, places back on sale, buyer emailed, SumUp keeps its fee, can't be undone). Phone-first, the scanner's look
+- **Security for the admin side:**
+  - **Its own code and secret** (`ADMIN_CODE`, `ADMIN_SESSION_SECRET`), separate from the door staff's: a door code leaking can't refund anything, and either can be rotated alone. Longer minimum for the code (a four-word passphrase)
+  - **Cookie** `role: 'admin'` (the format already allows it), httpOnly, `sameSite: strict`, sent only to `/admin`, **valid 2 hours** rather than the door's 12
+  - **Wrong codes rate-limited** as the scanner's, under an `admin-login:` prefix
+  - **Every admin page and action checks the session itself**, and the refund action re-reads the order on the server: it refunds the order's own `amount_total`, never an amount from the request, and refuses unless the order is `paid` with no ticket used
+  - **Logs** record order id, amount and time, never an email or code
+  - Closed unless configured, like the scanner
+
 <a name="m10-doing"><h4>In Progress (Milestone 10)</h4></a>
 
 <a name="m10-todo"><h4>To Do (Milestone 10)</h4></a>
 
-- [ ] 10API.1. Refund trigger (admin view or direct action) — full order only
-- [ ] 10API.2. Void every `tickets` row on the order (`status = 'voided'`), rejected at scanner same as `used`
-- [ ] 10API.3. Provider refund API call for full `amount_total`, mark `orders.status = 'refunded'`
-- [ ] 10DX.1. Client-facing ticketing ops documentation (mirrors CMS guide pattern from MVP roadmap) — refund flow, door scanning, reading order status
+- [ ] 10API.4. Admin sign-in — `ADMIN_CODE`, `role: 'admin'`, `/admin` cookie (Phase B's 9API.2b builds on it)
+- [ ] 10API.1–10API.3. Refund core — SumUp transaction lookup and refund, the claim → refund → void-and-release sequence, migration (`refunding` status, `orders.refunded_at`)
+- [ ] 10UI.1. `/admin/orders` search, order page and refund confirmation
+- [ ] 10API.5. Refund email to the buyer (Brevo)
+- [ ] 10QA.1. Sandbox end-to-end: buy, refund, scan refused, place back on sale, email received
+- [ ] 10DX.1. Client-facing ticketing ops documentation (mirrors CMS guide pattern from MVP roadmap) — refund flow, reading order status, "never refund in the SumUp app"; links the door staff guide
+
+Later:
+
+- [ ] **Refund every order for an event** — for a cancelled event, when refunds are owed. Build it before it's needed rather than during a cancellation: one confirmation for the event, then each order through the same claim → refund → void sequence, paced for SumUp's rate limits, with a report of any that failed and a safe re-run
 
 <a name="m10-blocked"><h4>Blocked (Milestone 10)</h4></a>
 

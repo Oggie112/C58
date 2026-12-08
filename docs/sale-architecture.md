@@ -182,7 +182,7 @@ Keep this a non-blocking, best-effort call (log failures, don't fail the whole w
 
 Deliberately no partial-refund path for now: cancelling 1 of 3 tickets in an order still requires proportional refund math (you can't refund the full `amount_total` for a partial cancellation), so it isn't actually simpler than doing full refunds properly — it just adds reissuing codes on top. Ship the simple version first, add partial refunds later only if it's actually requested in practice.
 
-Flow: refund trigger (manual, from an admin view or just direct DB/dashboard action for now) →
+Flow: refund trigger (manual, from the site's admin page; **never from SumUp's dashboard or app**, which sends no webhook, so the site would never void the tickets; decided 2026-12-08, see the ticketing roadmap's Milestone 10) →
 - Void every `tickets` row on the order (`status = 'voided'`) — a voided ticket must be rejected at the door scanner the same as a used one
 - Call the provider's refund API for the order's full `amount_total`
 - Mark `orders.status = 'refunded'`
