@@ -3,16 +3,18 @@ import { NextResponse } from 'next/server'
 import { retryUnsentConfirmations } from '@/lib/retryUnsentConfirmations'
 import { retryUnsyncedOptIns } from '@/lib/retryUnsyncedOptIns'
 import { retryRequestedResends } from '@/lib/retryRequestedResends'
+import { retryHeldRefunds } from '@/lib/retryHeldRefunds'
 
 // Called hourly by a Supabase pg_cron job (8API.6, migration
 // 20261123120000_schedule_follow_up_retry.sql) and daily by
 // .github/workflows/retry-confirmations.yml, the watchdog that alerts (8API.4).
 // Retries every paid-order follow-up — confirmation emails, ticket resends
 // requested through /orders (8UI.3) and marketing-list sync (8API.3) —
-// despite the path's name.
+// despite the path's name — and finishes refunds left on hold (Milestone 10).
 // POST, not GET: it has side effects, and is never prerendered or cached.
-// It takes no input and only ever re-sends to an order's own buyer, but is
-// still secret-protected so nobody else can spend the Brevo quota.
+// It takes no input, only ever re-sends to an order's own buyer and only
+// retries refunds an admin already started, but is still secret-protected
+// so nobody else can spend the Brevo quota or call SumUp.
 export async function POST(request: Request) {
 	const secret = process.env.CRON_SECRET
 	if (!secret) {
@@ -26,11 +28,13 @@ export async function POST(request: Request) {
 
 	// First confirmations, then resends — a new buyer's first email comes
 	// before anyone's second, when the Brevo quota is tight — then the
-	// mailing list. Counts only: printed in public GitHub Actions logs.
+	// mailing list, then held refunds (SumUp, not Brevo, so no quota to
+	// share). Counts only: printed in public GitHub Actions logs.
 	const confirmations = await retryUnsentConfirmations()
 	const resends = await retryRequestedResends()
 	const marketing = await retryUnsyncedOptIns()
-	return NextResponse.json({ confirmations, resends, marketing })
+	const refunds = await retryHeldRefunds()
+	return NextResponse.json({ confirmations, resends, marketing, refunds })
 }
 
 // Constant-time comparison so response timing can't reveal the secret byte

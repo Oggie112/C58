@@ -14,7 +14,7 @@ export interface SeedTicket {
 export interface SeedOrderInput {
 	eventId: string
 	email: string
-	status?: 'pending' | 'paid' | 'failed' | 'refunded'
+	status?: 'pending' | 'paid' | 'failed' | 'refunding' | 'refunded'
 	tickets: SeedTicket[]
 }
 
