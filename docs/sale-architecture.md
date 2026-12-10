@@ -74,7 +74,7 @@ create table orders (
   email text not null,
   marketing_opt_in boolean not null default false,
   amount_total integer not null,       -- pence
-  status text not null default 'pending', -- pending | paid | failed | refunded
+  status text not null default 'pending', -- pending | paid | failed | refunding | refunded
   created_at timestamptz not null default now()
 );
 
@@ -182,11 +182,22 @@ Keep this a non-blocking, best-effort call (log failures, don't fail the whole w
 
 Deliberately no partial-refund path for now: cancelling 1 of 3 tickets in an order still requires proportional refund math (you can't refund the full `amount_total` for a partial cancellation), so it isn't actually simpler than doing full refunds properly — it just adds reissuing codes on top. Ship the simple version first, add partial refunds later only if it's actually requested in practice.
 
-Flow: refund trigger (manual, from the site's admin page; **never from SumUp's dashboard or app**, which sends no webhook, so the site would never void the tickets; decided 2026-12-08, see the ticketing roadmap's Milestone 10) →
-- Void every `tickets` row on the order (`status = 'voided'`) — a voided ticket must be rejected at the door scanner the same as a used one
-- Call the provider's refund API for the order's full `amount_total`
-- Mark `orders.status = 'refunded'`
-- No new tickets, no reissue email — the customer just no longer has valid tickets
+Flow: refund trigger (manual, from the site's admin page; **never from SumUp's dashboard or app**, which sends no webhook, so the site would never void the tickets; decided 2026-12-08, see the ticketing roadmap's Milestone 10). Ordered so the buyer can never have their money back and valid tickets at once (`lib/refundOrder.ts`):
+
+1. **Claim** — `orders.status` `paid` → `refunding` in one conditional `UPDATE`, only if no ticket on the order is `used`. Two clicks can't both refund, and the door refuses the order's tickets (it admits paid orders only)
+2. **Refund** — find the payment on the SumUp checkout, check it equals `amount_total`, skip the request if SumUp already shows it refunded, otherwise refund the whole payment (no amount sent)
+3. **Finish** — one transaction voids every valid `tickets` row on the order, sets `status = 'refunded'` and `refunded_at`, and releases the stock (`tiers.reserved`)
+
+If SumUp refuses, the order goes back to `paid`. If its answer is unclear (timeout, 5xx), the order is held as `refunding` and retried — by an admin, or the hourly follow-up job — after 2 minutes; the retry checks SumUp before sending anything. No new tickets, no reissue email — the customer just no longer has valid tickets (the refund email is 10API.5).
+
+```mermaid
+flowchart TD
+	paid[paid] -->|claim: no ticket used| refunding[refunding]
+	refunding -->|SumUp refunded, or already shows refunded| refunded["refunded<br/>tickets voided, stock released"]
+	refunding -->|SumUp refused| paid
+	refunding -->|SumUp unclear| held["held as refunding<br/>retried after 2 min"]
+	held --> refunding
+```
 
 ## Services in play
 

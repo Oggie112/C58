@@ -292,6 +292,14 @@ Abandoned reservations are released lazily after 20 minutes (the 15-minute SumUp
 
 Until the orders search arrives (10UI.1), `/admin` only shows that you're signed in.
 
+**Refunds** (`lib/refundOrder.ts`) are whole orders only, made through the site and **never in SumUp's dashboard or app**: SumUp sends no webhook for a refund, so the tickets would stay valid at the door. A buyer must never have their money back and valid tickets at once, so a refund goes:
+
+1. **Claim:** `paid` → `refunding` in one conditional update, only if no ticket on the order has been scanned. A double click can't refund twice, and the door refuses the order's tickets from here on.
+2. **SumUp:** the payment is found on the checkout and must match the order's `amount_total` (never an amount from the request). If SumUp already shows it refunded (a retry, or a refund made in its app) nothing is sent; otherwise the whole payment is refunded.
+3. **Finish:** one transaction voids the tickets, sets `refunded` and `refunded_at`, and puts the places back on sale.
+
+The order goes back to `paid` only when SumUp certainly refunded nothing (it refused). After a timeout or a SumUp error it's **held** as `refunding`, tickets still refused: retrying after 2 minutes, by an admin or the hourly job below, checks SumUp first and finishes it, so a refund that went through is never sent twice. A refunded transaction's own status stays `SUCCESSFUL` at SumUp; the refund only shows as a `REFUND` entry in its events (`lib/sumup.ts`). Logs record order id, amount and outcome, never an email or code.
+
 ### Scheduled database jobs
 
 Three **`pg_cron` jobs** run inside Supabase. The Testcontainers database has neither `pg_cron` nor `pg_net`, so these migrations skip themselves there.
@@ -300,7 +308,7 @@ Three **`pg_cron` jobs** run inside Supabase. The Testcontainers database has ne
 | --- | --- | --- | --- |
 | `clean-up-reservation-attempts` | Every 5 minutes | Deletes the rate limit's stored IPs past its 10-minute window | `20261120120000_schedule_reservation_attempts_cleanup.sql` |
 | `clean-up-cron-history` | Daily, 03:00 UTC | Keeps a week of `cron.job_run_details` (pg_cron never prunes it) | same |
-| `retry-paid-order-follow-ups` | Hourly at :17 | `pg_net` POST to `https://www.c58.uk/api/cron/retry-confirmations`, timeout 60s — retries first confirmations, then queued resends, then marketing sync; answers `{ confirmations, resends, marketing }` | `20261123120000_schedule_follow_up_retry.sql` |
+| `retry-paid-order-follow-ups` | Hourly at :17 | `pg_net` POST to `https://www.c58.uk/api/cron/retry-confirmations`, timeout 60s — retries first confirmations, then queued resends, then marketing sync, then refunds held over 2 minutes (up to 10); answers `{ confirmations, resends, marketing, refunds }` | `20261123120000_schedule_follow_up_retry.sql` |
 
 **One-off setup:** the retry job reads `CRON_SECRET` from Supabase Vault — it's never in the repo. Create it once in the SQL editor (same value as Vercel's), and update it there too whenever the secret is rotated:
 
@@ -325,7 +333,7 @@ select created, status_code, content, error_msg
 from net._http_response order by created desc limit 5;
 ```
 
-`pg_net` can't alert anyone, so the daily GitHub watchdog stays: it fails — and GitHub emails the repo owner — on an endpoint error or a failed send.
+`pg_net` can't alert anyone, so the daily GitHub watchdog stays: it fails — and GitHub emails the repo owner — on an endpoint error, a failed send, or a held refund its run couldn't finish (SumUp still unclear, refused, or not matching the order — check the order and Vercel logs for `[refund]`).
 
 Prices are stored in **pounds** in Sanity and **pence** in Postgres; conversion happens once in `reserveOrder`.
 

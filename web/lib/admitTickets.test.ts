@@ -76,6 +76,13 @@ describe('door admission', () => {
 			expect((await ticketState(refunded.id)).status).toBe('valid')
 		})
 
+		it('refuses a ticket while its order is being refunded', async () => {
+			const [ticket] = await seedOrder(sql, { eventId: TONIGHT, email: 'r@example.com', status: 'refunding', tickets: [{}] })
+
+			expect(await admitByCode(ticket.code, TONIGHT)).toEqual({ status: 'cancelled' })
+			expect((await ticketState(ticket.id)).status).toBe('valid')
+		})
+
 		it("doesn't recognise a well-formed code that isn't ours, or anything else", async () => {
 			expect(await admitByCode(randomTicketCode(), TONIGHT)).toEqual({ status: 'unknown' })
 			expect(await admitByCode('https://example.com/not-a-ticket', TONIGHT)).toEqual({ status: 'unknown' })

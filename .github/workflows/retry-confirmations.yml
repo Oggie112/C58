@@ -3,7 +3,8 @@ name: Retry Confirmation Emails
 # Re-sends order confirmation emails that failed (Brevo quota, outage, network)
 # — roadmap 8API.4 — ticket resends requested through /orders that couldn't
 # be sent (8UI.3), and, since 8API.3, re-tries adding opted-in buyers to the
-# Brevo marketing list. Calls the site's secret-protected endpoint. The job
+# Brevo marketing list, and since Milestone 10 finishes refunds left on hold
+# when SumUp didn't answer clearly. Calls the site's secret-protected endpoint. The job
 # fails, and GitHub emails the repo owner, if anything failed; see
 # docs/brevo-quota-plan.md for what to do. Logs here are public: the endpoint
 # returns counts only.
@@ -49,6 +50,11 @@ jobs:
           email_failed=$(read_count '.confirmations.failed')
           resend_failed=$(read_count '.resends.failed')
           marketing_failed=$(read_count '.marketing.failed')
+          # Every held refund that didn't finish needs a person: SumUp still
+          # unclear (failed), or refused / not matching the order (other)
+          refunds_failed=$(read_count '.refunds.failed')
+          refunds_other=$(read_count '.refunds.other')
+          refunds_unfinished=$(( refunds_failed + refunds_other ))
 
           if [ "${email_failed}" != "0" ]; then
             echo "::error::${email_failed} confirmation email(s) failed to send — see docs/brevo-quota-plan.md (check Vercel logs for 'confirmation email failed')"
@@ -59,6 +65,9 @@ jobs:
           if [ "${marketing_failed}" != "0" ]; then
             echo "::error::${marketing_failed} opted-in buyer(s) couldn't be added to the marketing list — check Vercel logs for 'marketing list sync failed'"
           fi
-          if [ "${email_failed}" != "0" ] || [ "${resend_failed}" != "0" ] || [ "${marketing_failed}" != "0" ]; then
+          if [ "${refunds_unfinished}" != "0" ]; then
+            echo "::error::${refunds_unfinished} held refund(s) still not finished — check the order in /admin and Vercel logs for '[refund]'"
+          fi
+          if [ "${email_failed}" != "0" ] || [ "${resend_failed}" != "0" ] || [ "${marketing_failed}" != "0" ] || [ "${refunds_unfinished}" != "0" ]; then
             exit 1
           fi

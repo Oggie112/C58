@@ -285,7 +285,14 @@ Later:
 - Refunds take the **transaction** id, not the checkout id we store: read it at refund time from `GET /v0.1/checkouts/{id}` → `transactions[].id`
 - `POST /v1.0/merchants/{merchant_code}/payments/{transaction_id}/refunds`, empty body = full refund, API key accepted. An older guide documents `/v0.1/me/refund/{txn_id}` (pounds, 204, OAuth) instead, and sandbox support for refunds isn't documented: **prove the endpoint in the sandbox first**, or with one small real purchase
 - **No refund webhook** (the only event is a checkout status change): a refund made in SumUp's dashboard or app never reaches the site, and **the tickets stay valid at the door**. Refunds go through the site only
-- SumUp keeps its fee on the original payment. A repeat refund isn't documented (probably `409`): re-read the transaction and treat `REFUNDED` as done
+- SumUp keeps its fee on the original payment
+
+**Proved in the sandbox (2026-12-09)**, with a £1 hosted checkout paid in the browser (paying by API stops at 3-D Secure) and a throwaway script printing response shapes only:
+
+- The checkout's `transactions[]` holds the payment: `id`, `status: SUCCESSFUL`, `amount` in pounds
+- The v1.0 refund with an empty body: **201**, `status: successful`, `amount` in **pence** (unlike everything else). Our API key may refund: no new key or scope
+- A repeat: **409** `CONFLICT`
+- **A refunded transaction's own `status` stays `SUCCESSFUL`.** The refund only appears as an `events[]` entry, `type: REFUND`, `status: REFUNDED` (also in `transaction_events[]`). So "already refunded" means the REFUND events add up to the payment, not the transaction's status
 
 **Decisions (Milestone 10, 2026-12-08):**
 
@@ -296,7 +303,7 @@ Later:
 - **No refund once a ticket on the order has been scanned:** a manager deals with it outside the system
 - **The buyer is emailed:** refunded, tickets cancelled
 - **Cancelling a whole event** (refund every order) is later; one order at a time until then. It's what a cancellation obliges, so it comes first after v1
-- **Order of steps,** so a buyer can never have their money back and valid tickets: claim the order `paid` → `refunding` in one conditional `UPDATE` (two clicks can't both refund; the door refuses its tickets meanwhile) → SumUp refund (success, or `409` with the transaction confirmed `REFUNDED`) → one transaction voids the tickets, sets `refunded` and `refunded_at`, releases the stock. If SumUp fails, back to `paid`, and a retry is safe
+- **Order of steps,** so a buyer can never have their money back and valid tickets: claim the order `paid` → `refunding` in one conditional `UPDATE` (two clicks can't both refund; the door refuses its tickets meanwhile) → SumUp refund (success, or `409` with the refund confirmed in the transaction's events) → one transaction voids the tickets, sets `refunded` and `refunded_at`, releases the stock. If SumUp refuses, back to `paid`; if its answer is unclear, held as `refunding` and retried (see 10API.1–10API.3)
 - **The page:** `/admin/orders` finds orders by **exact** email or ticket code, across events (paid and refunded only, upcoming first, event named from Sanity); no list of every order. `/admin/orders/[id]` shows the order and its tickets read-only (also the "order status" view), with **Refund** only when allowed; the confirmation states the amount on its button and what happens (tickets cancelled, places back on sale, buyer emailed, SumUp keeps its fee, can't be undone). Phone-first, the scanner's look
 - **Security for the admin side:**
   - **Its own code and secret** (`ADMIN_CODE`, `ADMIN_SESSION_SECRET`), separate from the door staff's: a door code leaking can't refund anything, and either can be rotated alone. Longer minimum for the code (a four-word passphrase)
@@ -310,7 +317,6 @@ Later:
 
 <a name="m10-todo"><h4>To Do (Milestone 10)</h4></a>
 
-- [ ] 10API.1–10API.3. Refund core — SumUp transaction lookup and refund, the claim → refund → void-and-release sequence, migration (`refunding` status, `orders.refunded_at`)
 - [ ] 10UI.1. `/admin/orders` search, order page and refund confirmation
 - [ ] 10API.5. Refund email to the buyer (Brevo)
 - [ ] 10QA.1. Sandbox end-to-end: buy, refund, scan refused, place back on sale, email received
@@ -323,6 +329,14 @@ Later:
 <a name="m10-blocked"><h4>Blocked (Milestone 10)</h4></a>
 
 <a name="m10-done"><h4>Completed (Milestone 10)</h4></a>
+
+- [x] 10API.1–10API.3. Refund core (`feat/refund-core`, 2026-12-09) — server side only; the admin page is 10UI.1
+  - **Migration:** `refunding` added to the order statuses; `orders.refund_started_at` and `orders.refunded_at`. The door, resends and the email/opt-in retries already accept `paid` only, so a `refunding` order's tickets are refused with no change there
+  - **SumUp (`lib/sumup.ts`):** `getCheckoutTransaction` (payment id and amount in pence), `getRefundedPence` (REFUND events not failed — the transaction's status never changes), `refundTransaction` (no amount sent: `accepted`, `conflict` on 409, `refused` on another 4xx, throws on 5xx/network)
+  - **`lib/refundOrder.ts`:** claim (`paid` → `refunding`, only with no ticket used) → payment found and equal to `amount_total`, skipped if SumUp already shows it refunded, a part-refund left for a manager → refund → one transaction voids the tickets, sets `refunded`/`refunded_at`, releases the stock. A result for every case (`refunded`, `already_refunded`, `not_found`, `not_paid`, `ticket_used`, `in_progress`, `payment_mismatch`, `provider_refused`, `provider_unavailable`). Logs order id, amount and outcome only
+  - **Held refunds:** back to `paid` only when SumUp refused. A timeout or 5xx holds the order as `refunding` (tickets refused); after **2 minutes** a retry may take the claim over, and never reverts it to `paid` without proof nothing moved. `lib/retryHeldRefunds.ts` runs on the hourly follow-up job (up to 10, stops after three unclear answers in a row); the daily GitHub watchdog fails, emailing the owner, on any held refund its run couldn't finish
+  - **Verified:** sandbox refund (see SumUp notes above). Unit tests for the SumUp calls; Testcontainers tests for the refund (happy path, used ticket, two at once refund once, refused, amount mismatch, unclear → held, stale claim finished or kept, 409 believed only when the refund shows, refunded in SumUp, part-refund, constraint, no email in logs), the door refusing a `refunding` order, and the held-refund retry. Removing the used-ticket check, the 2-minute wait (claim and retry) or the resumed-claim guard each fails a test
+  - **Known gap:** a ticket scanned in the same instant as the claim can still be admitted, as the door's update doesn't lock the order. Rare (refunds are one at a time from the admin page), left for now
 
 - [x] 10API.4. Admin sign-in (`feat/admin-sign-in`, 2026-12-08)
   - **One sign-in, two areas:** the scanner's code sign-in made generic rather than copied — `lib/sessionToken.ts` (replaces `scanSession.ts`) signs and checks cookies for a `SessionKind`; `DOOR_SESSION` keeps the door's values, `ADMIN_SESSION` uses `ADMIN_CODE`/`ADMIN_SESSION_SECRET`, a 20-character minimum, **2 hours**, cookie `c58_admin` sent only to `/admin`. Shared `lib/sessionAuth.ts`, `lib/codeSignIn.ts` and `app/components/CodeSignInForm.tsx`; wrong codes rate-limited per area (`scan-login:`, `admin-login:`)
