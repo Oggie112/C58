@@ -351,14 +351,18 @@ If a tier shows as unavailable despite having capacity in Sanity, the webhook mo
 
 ### Database migrations
 
-Migrations live in `supabase/migrations/`. Apply with the Supabase CLI (v3+):
+Migrations live in `supabase/migrations/`. Apply them with the scripts in `web/`, which run a **pinned** Supabase CLI through `npx` and always pass `--remote` (without it, CLI v3 targets the local stack):
 
 ```bash
-supabase link --project-ref <project-ref>
-supabase db push --remote   # without --remote, v3 targets the local stack; answer y (Enter means No)
+npx supabase@3.6.0 link --project-ref <project-ref>   # once per machine
+
+cd web
+npm run db:status     # migrations applied in production vs in the repo
+npm run db:push:dry   # what a push would apply
+npm run db:push       # apply; answer y (Enter means No)
 ```
 
-On Windows, **Smart App Control** can block a brand-new CLI release ("An Application Control policy has blocked this file"): the binary is unsigned, so it's allowed only once it has built up reputation. Pin the last release that runs — e.g. `npx supabase@3.0.0 db push --remote` — rather than turning Smart App Control off. Don't apply a migration by pasting it into the SQL editor: it wouldn't be recorded in the migration history, so the next push would run it again.
+The CLI isn't a dependency (it downloads a native binary on install, which every build would pay for); the version lives in the three scripts — bump it there, by search, as a periodic check. On Windows, **Smart App Control** can block a brand-new CLI release ("An Application Control policy has blocked this file"): the binary is unsigned, so it's allowed only once it has built up reputation. If a bump is blocked, stay on the last release that runs rather than turning Smart App Control off. Don't apply a migration by pasting it into the SQL editor: it wouldn't be recorded in the migration history, so the next push would run it again.
 
 RLS is enabled on every table with no policies — the app connects as the table owner, so this only blocks access via Supabase's Data API.
 
