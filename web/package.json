@@ -9,6 +9,9 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "jest",
+    "db:status": "npx supabase@3.6.0 migration list --remote",
+    "db:push:dry": "npx supabase@3.6.0 db push --remote --dry-run",
+    "db:push": "npx supabase@3.6.0 db push --remote",
     "postinstall": "node scripts/copy-zxing-wasm.mjs"
   },
   "dependencies": {
