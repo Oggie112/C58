@@ -12,8 +12,8 @@ Architecture decisions are resolved — see [Decisions](#decisions) — and reco
 | -------- | ------------------------------------------------ | ------------------------------- | --------------------------------- |
 | **CMS**  | Milestone 6 complete                               | —                                  | — |
 | **DB**   | All migrations pushed to live Supabase; RLS enabled on every table (new project trigger covers future tables automatically) | — | — |
-| **API**  | 7API.1–7API.4 complete, real Milestone 7 flow verified end-to-end against the live SumUp sandbox and live Supabase; 8API.1 confirmation email sent via Brevo, retried hourly from Supabase `pg_cron` if it fails (8API.4, 8API.6), with a daily GitHub watchdog that alerts; 8API.3 marketing-list sync built (merge waits on the privacy policy); 8API.5 sale state enforced (editor status, event date, tier windows) and shown live in the ticket picker | Milestone 10 (refunds): admin sign-in (10API.4), then the refund core; Milestone 9 Phase B after Phase A has run an event | 8API.3 merge: privacy policy must name Brevo |
-| **UI**   | 7UI.1/7UI.2/8UI.2/8UI.1/8UI.3 complete — SumUp checkout returns buyers to `/orders/[token]` with a scannable QR per ticket, the confirmation email carries the same QRs as attachments, and `/orders` resends lost tickets | — | — |
+| **API**  | 7API.1–7API.4 complete, real Milestone 7 flow verified end-to-end against the live SumUp sandbox and live Supabase; 8API.1 confirmation email sent via Brevo, retried hourly from Supabase `pg_cron` if it fails (8API.4, 8API.6), with a daily GitHub watchdog that alerts; 8API.3 marketing-list sync built (merge waits on the privacy policy); 8API.5 sale state enforced (editor status, event date, tier windows) and shown live in the ticket picker | Milestone 10: refund email (10API.5), then the sandbox end-to-end (10QA.1); Milestone 9 Phase B after Phase A has run an event | 8API.3 merge: privacy policy must name Brevo |
+| **UI**   | 7UI.1/7UI.2/8UI.2/8UI.1/8UI.3 complete — SumUp checkout returns buyers to `/orders/[token]` with a scannable QR per ticket, the confirmation email carries the same QRs as attachments, and `/orders` resends lost tickets; 10UI.1 admin orders search and refund page | — | — |
 | **QA**   | 7QA.1/7QA.2 complete — concurrency test + full security review, real Turnstile keys live | —                                | — |
 | **DX**   | 6DX.1/8DX.2 complete — Brevo account, `c58.uk` authenticated (branded `mail.c58.uk`), restricted API key, env vars in Vercel; 8DX.1 quota plan written | — | — |
 
@@ -304,7 +304,7 @@ Later:
 - **The buyer is emailed:** refunded, tickets cancelled
 - **Cancelling a whole event** (refund every order) is later; one order at a time until then. It's what a cancellation obliges, so it comes first after v1
 - **Order of steps,** so a buyer can never have their money back and valid tickets: claim the order `paid` → `refunding` in one conditional `UPDATE` (two clicks can't both refund; the door refuses its tickets meanwhile) → SumUp refund (success, or `409` with the refund confirmed in the transaction's events) → one transaction voids the tickets, sets `refunded` and `refunded_at`, releases the stock. If SumUp refuses, back to `paid`; if its answer is unclear, held as `refunding` and retried (see 10API.1–10API.3)
-- **The page:** `/admin/orders` finds orders by **exact** email or ticket code, across events (paid and refunded only, upcoming first, event named from Sanity); no list of every order. `/admin/orders/[id]` shows the order and its tickets read-only (also the "order status" view), with **Refund** only when allowed; the confirmation states the amount on its button and what happens (tickets cancelled, places back on sale, buyer emailed, SumUp keeps its fee, can't be undone). Phone-first, the scanner's look
+- **The page:** `/admin/orders` finds orders by **exact** email or ticket code, across events (paid, refunding and refunded only, upcoming first, event named from Sanity); no list of every order. `/admin/orders/[id]` shows the order and its tickets read-only (also the "order status" view), with **Refund** only when allowed; the confirmation states the amount on its button and what happens (tickets cancelled, places back on sale, buyer emailed, SumUp keeps its fee, can't be undone). Phone-first, the scanner's look
 - **Security for the admin side:**
   - **Its own code and secret** (`ADMIN_CODE`, `ADMIN_SESSION_SECRET`), separate from the door staff's: a door code leaking can't refund anything, and either can be rotated alone. Longer minimum for the code (a four-word passphrase)
   - **Cookie** `role: 'admin'` (the format already allows it), httpOnly, `sameSite: strict`, sent only to `/admin`, **valid 2 hours** rather than the door's 12
@@ -317,18 +317,28 @@ Later:
 
 <a name="m10-todo"><h4>To Do (Milestone 10)</h4></a>
 
-- [ ] 10UI.1. `/admin/orders` search, order page and refund confirmation
-- [ ] 10API.5. Refund email to the buyer (Brevo)
+- [ ] 10API.5. Refund email to the buyer (Brevo). Add "the buyer is emailed" to the refund confirmation's list when it lands
 - [ ] 10QA.1. Sandbox end-to-end: buy, refund, scan refused, place back on sale, email received
 - [ ] 10DX.1. Client-facing ticketing ops documentation (mirrors CMS guide pattern from MVP roadmap) — refund flow, reading order status, "never refund in the SumUp app"; links the door staff guide
 
 Later:
 
+- [ ] **Keep search results when going back** from an order page: they're client state, so they clear. Left for v1 rather than keeping an email in the browser
 - [ ] **Refund every order for an event** — for a cancelled event, when refunds are owed. Build it before it's needed rather than during a cancellation: one confirmation for the event, then each order through the same claim → refund → void sequence, paced for SumUp's rate limits, with a report of any that failed and a safe re-run
 
 <a name="m10-blocked"><h4>Blocked (Milestone 10)</h4></a>
 
 <a name="m10-done"><h4>Completed (Milestone 10)</h4></a>
+
+- [x] 10UI.1. Admin orders search, order page and refund (`feat/admin-orders`, 2026-12-15)
+  - **Search (`/admin/orders`):** exact email (any case, the `lower(email)` index) or a ticket code (trimmed and upper-cased, `lib/ticketCode.ts`, shared with the door), through a server action. `paid`, `refunding` and `refunded` only — `refunding` so a held refund can be found. Up to 20, named and dated from Sanity (one fetch per event), sorted upcoming soonest → past most recent → unknown event (`lib/sortAdminOrders.ts`). `/admin` now redirects here
+  - **Order page (`/admin/orders/[id]`):** read-only order, lines and tickets with full code, status and scan time; UUID checked before the query, 404 otherwise. Times shown in UK time
+  - **Refund panel:** `lib/refundAvailability.ts` mirrors `refundOrder`'s rules (same 2-minute boundary, `lib/refundOrderTiming.ts`) to offer Refund, Try again (held), or why not. A confirmation states the amount and what happens; the result message stays on screen while the page refreshes underneath. Focus moves into the confirmation and back to the button on cancel. "Buyer emailed" is left off the list until 10API.5
+  - **Security:** both actions and both pages check the session; the refund action takes only a UUID and refunds the order's own amount
+  - **Buyer's page:** a `refunding` order now shows "Refund in progress" rather than "Order not completed"
+  - **Cache Components:** a `loading.tsx` for each orders segment, as client navigations between them sit below the admin loading boundary (flagged by `next dev`'s instant-navigation check)
+  - **Verified:** in `next dev` with the SumUp sandbox — search by mixed-case email and lowercase code, invalid hint, order page, cancel focus, a real refund (buyer page, door refusal, places back on sale), used-ticket order shows no button. Testcontainers tests for the searches (not someone else's orders, no pending/failed); unit tests for availability, sorting, the actions (session, invalid input, amount ignored), the messages, the search and the panel. Removing the email status filter or the refund action's session check each fails a test
+  - **Tests made reliable:** Jest's `testTimeout` raised to 30s (Testcontainers' `afterAll` could pass 5s under Docker Desktop load), and the concurrent-refund test accepts `already_refunded` for the second call when the first has already finished
 
 - [x] 10API.1–10API.3. Refund core (`feat/refund-core`, 2026-12-09) — server side only; the admin page is 10UI.1
   - **Migration:** `refunding` added to the order statuses; `orders.refund_started_at` and `orders.refunded_at`. The door, resends and the email/opt-in retries already accept `paid` only, so a `refunding` order's tickets are refused with no change there
