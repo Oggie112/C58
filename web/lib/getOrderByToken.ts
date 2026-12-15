@@ -1,6 +1,6 @@
 import { sql } from './db'
 
-export type OrderStatus = 'pending' | 'paid' | 'failed' | 'refunded'
+export type OrderStatus = 'pending' | 'paid' | 'failed' | 'refunding' | 'refunded'
 
 export interface OrderLine {
 	tierName: string

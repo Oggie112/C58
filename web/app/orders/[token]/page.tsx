@@ -89,6 +89,7 @@ export default async function OrderPage({ params }: PageProps<'/orders/[token]'>
 						{order.status === 'paid' && "You're going"}
 						{order.status === 'pending' && !paymentNeverStarted && 'Confirming payment'}
 						{notCompleted && 'Order not completed'}
+						{order.status === 'refunding' && 'Refund in progress'}
 					</h1>
 				</div>
 
@@ -110,6 +111,12 @@ export default async function OrderPage({ params }: PageProps<'/orders/[token]'>
 						<p className="font-body text-c58-white">
 							This order wasn&apos;t completed and you haven&apos;t been charged. Any tickets it held have been
 							released.
+						</p>
+					)}
+					{order.status === 'refunding' && (
+						<p className="font-body text-c58-white">
+							This order is being refunded, and its tickets have been cancelled. The money goes back to the card
+							that paid.
 						</p>
 					)}
 					{order.status === 'refunded' && (
