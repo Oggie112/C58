@@ -16,7 +16,8 @@ How C58 stays inside Brevo's sending limit, and when to pay for more. Roadmap it
 | Email | Sends | When |
 | --- | --- | --- |
 | Order confirmation (8API.1) | 1 per **paid order** | Spikes on release days |
-| Resend from `/orders` (8UI.3, not yet built) | 1 per paid order for that address | Rare, buyer-triggered |
+| Resend from `/orders` (8UI.3) | 1 per paid order for that address | Rare, buyer-triggered |
+| Refund email (10API.5) | 1 per **refunded order** | Rare, except when an event is cancelled |
 | Campaigns to the opt-in list | 1 per **contact on the list** | Whenever scheduled |
 | Adding opt-in buyers to the list (8API.3) | **0** — a contacts API call, not an email | — |
 
@@ -81,6 +82,15 @@ order by resend_requested_at;
 ```
 
 The watchdog fails on failed resends too; Vercel logs show `ticket resend failed` with the order id.
+
+**Refund emails share it too.** One that fails is retried hourly, after confirmations and resends; the refund itself is already done. The watchdog fails on these as well, and Vercel logs show `refund email failed` with the order id. Still waiting:
+
+```sql
+select id, refunded_at
+from orders
+where status = 'refunded' and refund_email_sent_at is null
+order by refunded_at;
+```
 
 ## Review
 

@@ -306,6 +306,8 @@ The panel only decides what to offer (`lib/refundAvailability.ts`, the same rule
 
 The order goes back to `paid` only when SumUp certainly refunded nothing (it refused). After a timeout or a SumUp error it's **held** as `refunding`, tickets still refused: retrying after 2 minutes, by an admin or the hourly job below, checks SumUp first and finishes it, so a refund that went through is never sent twice. A refunded transaction's own status stays `SUCCESSFUL` at SumUp; the refund only shows as a `REFUND` entry in its events (`lib/sumup.ts`). Logs record order id, amount and outcome, never an email or code.
 
+**Refund email** (`lib/sendRefundEmail.ts`): once an order is `refunded`, the buyer is told the amount, that the money usually arrives within a few working days, and that their tickets are cancelled. It goes out after the admin's refund responds (`after()`), so a Brevo failure never affects the refund. `orders.refund_email_sent_at` is the same claim-and-retry as the confirmation's: a failed send is retried by the hourly job, which also emails buyers whose held refund it has just finished. The admin order page shows whether the email has gone; orders refunded before the column existed were marked as handled, so they show as emailed though they weren't. Its Brevo idempotency key is derived from the order id rather than being the order id: the confirmation already uses that, and Brevo drops a repeated key for 30 minutes, which would lose the email for a refund made soon after buying. Both emails share their layout (`lib/emailLayout.ts`).
+
 ### Scheduled database jobs
 
 Three **`pg_cron` jobs** run inside Supabase. The Testcontainers database has neither `pg_cron` nor `pg_net`, so these migrations skip themselves there.
@@ -314,7 +316,7 @@ Three **`pg_cron` jobs** run inside Supabase. The Testcontainers database has ne
 | --- | --- | --- | --- |
 | `clean-up-reservation-attempts` | Every 5 minutes | Deletes the rate limit's stored IPs past its 10-minute window | `20261120120000_schedule_reservation_attempts_cleanup.sql` |
 | `clean-up-cron-history` | Daily, 03:00 UTC | Keeps a week of `cron.job_run_details` (pg_cron never prunes it) | same |
-| `retry-paid-order-follow-ups` | Hourly at :17 | `pg_net` POST to `https://www.c58.uk/api/cron/retry-confirmations`, timeout 60s — retries first confirmations, then queued resends, then marketing sync, then refunds held over 2 minutes (up to 10); answers `{ confirmations, resends, marketing, refunds }` | `20261123120000_schedule_follow_up_retry.sql` |
+| `retry-paid-order-follow-ups` | Hourly at :17 | `pg_net` POST to `https://www.c58.uk/api/cron/retry-confirmations`, timeout 60s — retries first confirmations, then queued resends, then marketing sync, then refunds held over 2 minutes (up to 10), then unsent refund emails; answers `{ confirmations, resends, marketing, refunds, refundEmails }` | `20261123120000_schedule_follow_up_retry.sql` |
 
 **One-off setup:** the retry job reads `CRON_SECRET` from Supabase Vault — it's never in the repo. Create it once in the SQL editor (same value as Vercel's), and update it there too whenever the secret is rotated:
 

@@ -33,7 +33,11 @@ export default async function AdminOrderPage({ params }: PageProps<'/admin/order
 	const availability = refundAvailability(order, new Date())
 	const panelAvailability: RefundAvailability<string> =
 		availability.state === 'refunded'
-			? { state: 'refunded', refundedAt: availability.refundedAt ? ukTime(availability.refundedAt) : null }
+			? {
+					state: 'refunded',
+					refundedAt: availability.refundedAt && ukTime(availability.refundedAt),
+					emailSentAt: availability.emailSentAt && ukTime(availability.emailSentAt),
+				}
 			: availability
 
 	return (

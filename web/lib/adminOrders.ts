@@ -30,6 +30,7 @@ export interface AdminOrder extends AdminOrderMatch {
 	email: string
 	refundStartedAt: Date | null
 	refundedAt: Date | null
+	refundEmailSentAt: Date | null
 	lines: { tierName: string; quantity: number; unitPrice: number }[]
 	tickets: AdminTicket[]
 }
@@ -84,9 +85,17 @@ export async function findAdminOrderByCode(code: string): Promise<AdminOrderMatc
 	return rows.map(toMatch)
 }
 
+interface AdminOrderRow extends MatchRow {
+	email: string
+	refund_started_at: Date | null
+	refunded_at: Date | null
+	refund_email_sent_at: Date | null
+}
+
 export async function getAdminOrder(id: string): Promise<AdminOrder | null> {
-	const [order] = await sql<(MatchRow & { email: string; refund_started_at: Date | null; refunded_at: Date | null })[]>`
-		select o.id, o.event_id, o.status, o.amount_total, o.created_at, o.email, o.refund_started_at, o.refunded_at,
+	const [order] = await sql<AdminOrderRow[]>`
+		select o.id, o.event_id, o.status, o.amount_total, o.created_at, o.email,
+			o.refund_started_at, o.refunded_at, o.refund_email_sent_at,
 			(select count(*)::int from tickets t join order_items oi on oi.id = t.order_item_id where oi.order_id = o.id) as ticket_count
 		from orders o
 		where o.id = ${id} and o.status in ('paid', 'refunding', 'refunded')
@@ -112,6 +121,7 @@ export async function getAdminOrder(id: string): Promise<AdminOrder | null> {
 		email: order.email,
 		refundStartedAt: order.refund_started_at,
 		refundedAt: order.refunded_at,
+		refundEmailSentAt: order.refund_email_sent_at,
 		lines: lines.map((line) => ({ tierName: line.tier_name, quantity: line.quantity, unitPrice: line.unit_price })),
 		tickets: tickets.map((ticket) => ({
 			code: ticket.ticket_code,

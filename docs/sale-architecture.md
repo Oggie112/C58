@@ -188,7 +188,7 @@ Flow: refund trigger (manual, from the site's admin page; **never from SumUp's d
 2. **Refund** — find the payment on the SumUp checkout, check it equals `amount_total`, skip the request if SumUp already shows it refunded, otherwise refund the whole payment (no amount sent)
 3. **Finish** — one transaction voids every valid `tickets` row on the order, sets `status = 'refunded'` and `refunded_at`, and releases the stock (`tiers.reserved`)
 
-If SumUp refuses, the order goes back to `paid`. If its answer is unclear (timeout, 5xx), the order is held as `refunding` and retried — by an admin, or the hourly follow-up job — after 2 minutes; the retry checks SumUp before sending anything. No new tickets, no reissue email — the customer just no longer has valid tickets (the refund email is 10API.5).
+If SumUp refuses, the order goes back to `paid`. If its answer is unclear (timeout, 5xx), the order is held as `refunding` and retried — by an admin, or the hourly follow-up job — after 2 minutes; the retry checks SumUp before sending anything. No new tickets and no reissue: once the order is `refunded`, the buyer is emailed that the money is on its way and their tickets are cancelled (`lib/sendRefundEmail.ts`). A failed email is retried hourly and never affects the refund.
 
 ```mermaid
 flowchart TD

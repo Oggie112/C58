@@ -8,6 +8,7 @@ function order(overrides: Partial<RefundableOrder> = {}): RefundableOrder {
 		status: 'paid',
 		refundStartedAt: null,
 		refundedAt: null,
+		refundEmailSentAt: null,
 		tickets: [{ status: 'valid' }, { status: 'valid' }],
 		...overrides,
 	}
@@ -39,10 +40,14 @@ describe('refundAvailability', () => {
 		)
 	})
 
-	it('shows a refunded order with its date, whatever its tickets', () => {
+	it('shows a refunded order with its date and when the buyer was emailed, whatever its tickets', () => {
 		const refundedAt = minutesAgo(60)
+		const refundEmailSentAt = minutesAgo(59)
 		expect(
-			refundAvailability(order({ status: 'refunded', refundedAt, tickets: [{ status: 'voided' }] }), NOW),
-		).toEqual({ state: 'refunded', refundedAt })
+			refundAvailability(
+				order({ status: 'refunded', refundedAt, refundEmailSentAt, tickets: [{ status: 'voided' }] }),
+				NOW,
+			),
+		).toEqual({ state: 'refunded', refundedAt, emailSentAt: refundEmailSentAt })
 	})
 })

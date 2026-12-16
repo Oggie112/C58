@@ -1,11 +1,13 @@
 'use server'
 
+import { after } from 'next/server'
 import { z } from 'zod'
 import { requireAdminSession } from '@/lib/adminAuth'
 import { findAdminOrderByCode, findAdminOrdersByEmail, type AdminOrderMatch } from '@/lib/adminOrders'
 import { normaliseTicketCode, TICKET_CODE_PATTERN } from '@/lib/ticketCode'
 import { londonDate } from '@/lib/dateFormat'
 import { refundOrder, type RefundResult } from '@/lib/refundOrder'
+import { sendRefundEmail } from '@/lib/sendRefundEmail'
 import { sortAdminOrders } from '@/lib/sortAdminOrders'
 import { getEventByDetailsId } from '@/sanity/fetch'
 import { PUBLISHED_FETCH_OPTIONS } from '@/sanity/fetchOptions'
@@ -63,5 +65,10 @@ export async function refund(input: z.infer<typeof RefundSchema>): Promise<Refun
 	const parsed = RefundSchema.safeParse(input)
 	if (!parsed.success) return { status: 'invalid' }
 
-	return refundOrder(parsed.data.orderId)
+	const { orderId } = parsed.data
+	const result = await refundOrder(orderId)
+	// after(): the admin sees the refund without waiting on Brevo. The hourly
+	// job emails a held refund it finishes itself, and retries a failed send.
+	if (result.status === 'refunded') after(() => sendRefundEmail(orderId))
+	return result
 }

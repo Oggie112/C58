@@ -1,5 +1,6 @@
 import { getOrderById } from './getOrderByToken'
-import { renderConfirmationEmail, ticketAttachmentName, type ConfirmationEvent } from './confirmationEmail'
+import { renderConfirmationEmail, ticketAttachmentName } from './confirmationEmail'
+import type { EmailEvent } from './emailLayout'
 import { sendTransactionalEmail, type SendResult } from './brevo'
 import { ticketQrPng } from './ticketQrCode'
 import { getEventByDetailsId } from '@/sanity/fetch'
@@ -18,7 +19,7 @@ export async function emailOrderTickets(
 	if (!order) throw new Error('order not found')
 
 	const event = await getEventByDetailsId(order.eventId, PUBLISHED_FETCH_OPTIONS)
-	const confirmationEvent: ConfirmationEvent | null = event
+	const confirmationEvent: EmailEvent | null = event
 		? { title: event.title, date: event.date, time: event.time, location: event.location }
 		: null
 

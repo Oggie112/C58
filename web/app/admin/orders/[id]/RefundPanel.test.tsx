@@ -28,6 +28,7 @@ describe('RefundPanel', () => {
 		const heading = screen.getByRole('heading', { name: 'Refund £50.00 to the card that paid?' })
 		expect(heading).toHaveFocus()
 		expect(screen.getByText('Every ticket on this order is cancelled and won’t get in.')).toBeInTheDocument()
+		expect(screen.getByText('The buyer is emailed.')).toBeInTheDocument()
 		expect(screen.getByText('This can’t be undone.')).toBeInTheDocument()
 	})
 
@@ -86,11 +87,26 @@ describe('RefundPanel', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Refund £50.00' }))
 		await screen.findByRole('status')
 
-		rerender(<RefundPanel orderId={ORDER_ID} amountPence={5000} availability={{ state: 'refunded', refundedAt: '14 Dec, 8:00 pm' }} />)
+		rerender(
+			<RefundPanel
+				orderId={ORDER_ID}
+				amountPence={5000}
+				availability={{ state: 'refunded', refundedAt: '14 Dec, 8:00 pm', emailSentAt: null }}
+			/>,
+		)
 
 		expect(screen.getByRole('status')).toHaveTextContent('Refunded £50.00.')
 		expect(screen.getByText('Refunded on 14 Dec, 8:00 pm. The tickets are cancelled.')).toBeInTheDocument()
 		expect(screen.queryByRole('button', { name: 'Refund £50.00' })).not.toBeInTheDocument()
+	})
+
+	it('says whether the buyer has been emailed about the refund', () => {
+		const { unmount } = renderPanel({ state: 'refunded', refundedAt: '14 Dec, 8:00 pm', emailSentAt: '14 Dec, 8:01 pm' })
+		expect(screen.getByText('Buyer emailed on 14 Dec, 8:01 pm.')).toBeInTheDocument()
+		unmount()
+
+		renderPanel({ state: 'refunded', refundedAt: '14 Dec, 8:00 pm', emailSentAt: null })
+		expect(screen.getByText('The buyer’s email hasn’t gone yet.', { exact: false })).toBeInTheDocument()
 	})
 
 	it('offers Try again for a held refund, saying SumUp is checked first', () => {
