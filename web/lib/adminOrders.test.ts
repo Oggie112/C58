@@ -100,6 +100,7 @@ describe('admin order reads', () => {
 				ticketCount: 2,
 				refundStartedAt: null,
 				refundedAt: null,
+				refundEmailSentAt: null,
 			})
 			expect(order?.lines.map((line) => line.tierName).sort()).toEqual(['General Admission', 'VIP'])
 			const vip = order?.tickets.find((ticket) => ticket.tierName === 'VIP')

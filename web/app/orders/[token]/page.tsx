@@ -67,7 +67,7 @@ export default async function OrderPage({ params }: PageProps<'/orders/[token]'>
 	// pay. There's nothing to confirm against SumUp — polling would never
 	// resolve it — and the sweep will fail it once the hold expires.
 	const paymentNeverStarted = order.status === 'pending' && !order.providerSessionId
-	const notCompleted = order.status === 'failed' || order.status === 'refunded' || paymentNeverStarted
+	const notCompleted = order.status === 'failed' || paymentNeverStarted
 
 	// Only a paid order's tickets are admissions; a refunded order's are
 	// voided and must not be shown as scannable.
@@ -90,6 +90,7 @@ export default async function OrderPage({ params }: PageProps<'/orders/[token]'>
 						{order.status === 'pending' && !paymentNeverStarted && 'Confirming payment'}
 						{notCompleted && 'Order not completed'}
 						{order.status === 'refunding' && 'Refund in progress'}
+						{order.status === 'refunded' && 'Order refunded'}
 					</h1>
 				</div>
 
@@ -120,7 +121,10 @@ export default async function OrderPage({ params }: PageProps<'/orders/[token]'>
 						</p>
 					)}
 					{order.status === 'refunded' && (
-						<p className="font-body text-c58-white">This order has been refunded and its tickets cancelled.</p>
+						<p className="font-body text-c58-white">
+							This order has been refunded and its tickets cancelled. The money goes back to the card that paid,
+							usually within a few working days.
+						</p>
 					)}
 				</section>
 

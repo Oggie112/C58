@@ -77,9 +77,14 @@ export default function RefundPanel({ orderId, amountPence, availability }: Refu
 			)}
 
 			{availability.state === 'refunded' && (
-				<p className="font-body text-body text-c58-subtle">
-					Refunded{availability.refundedAt && ` on ${availability.refundedAt}`}. The tickets are cancelled.
-				</p>
+				<div className="font-body text-body text-c58-subtle space-y-2">
+					<p>Refunded{availability.refundedAt && ` on ${availability.refundedAt}`}. The tickets are cancelled.</p>
+					<p>
+						{availability.emailSentAt
+							? `Buyer emailed on ${availability.emailSentAt}.`
+							: 'The buyer’s email hasn’t gone yet. It’s sent just after the refund, and retried every hour if that fails.'}
+					</p>
+				</div>
 			)}
 			{availability.state === 'ticket_used' && (
 				<p className="font-body text-body text-c58-subtle">
@@ -118,6 +123,7 @@ export default function RefundPanel({ orderId, amountPence, availability }: Refu
 						{retry && <li>SumUp is checked first, so the money can’t go back twice.</li>}
 						<li>Every ticket on this order is cancelled and won’t get in.</li>
 						<li>The places go back on sale, if the event hasn’t happened.</li>
+						<li>The buyer is emailed.</li>
 						<li>SumUp keeps its fee on the original payment.</li>
 						<li>This can’t be undone.</li>
 					</ul>

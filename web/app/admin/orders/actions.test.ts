@@ -1,8 +1,14 @@
 import { requireAdminSession } from '@/lib/adminAuth'
 import { findAdminOrderByCode, findAdminOrdersByEmail, type AdminOrderMatch } from '@/lib/adminOrders'
 import { refundOrder } from '@/lib/refundOrder'
+import { sendRefundEmail } from '@/lib/sendRefundEmail'
 import { getEventByDetailsId } from '@/sanity/fetch'
 import { refund, searchOrders } from './actions'
+
+// after() runs its callback once the response has gone; here it's captured
+const afterMock = jest.fn()
+jest.mock('next/server', () => ({ after: (callback: () => unknown) => afterMock(callback) }))
+jest.mock('@/lib/sendRefundEmail', () => ({ sendRefundEmail: jest.fn() }))
 
 jest.mock('@/lib/adminAuth', () => ({ requireAdminSession: jest.fn() }))
 jest.mock('@/lib/adminOrders', () => ({ findAdminOrdersByEmail: jest.fn(), findAdminOrderByCode: jest.fn() }))
@@ -31,6 +37,8 @@ describe('admin orders actions', () => {
 		jest.mocked(findAdminOrdersByEmail).mockReset().mockResolvedValue([])
 		jest.mocked(findAdminOrderByCode).mockReset().mockResolvedValue([])
 		jest.mocked(refundOrder).mockReset()
+		jest.mocked(sendRefundEmail).mockReset()
+		afterMock.mockReset()
 		jest.mocked(getEventByDetailsId).mockReset().mockResolvedValue(null)
 	})
 
@@ -101,6 +109,27 @@ describe('admin orders actions', () => {
 			expect(await refund({ orderId: ORDER_ID })).toEqual({ status: 'refunded', amountPence: 5000 })
 			expect(refundOrder).toHaveBeenCalledWith(ORDER_ID)
 		})
+
+		it('emails the buyer after the response, once the refund is done', async () => {
+			jest.mocked(refundOrder).mockResolvedValue({ status: 'refunded', amountPence: 5000 })
+
+			await refund({ orderId: ORDER_ID })
+
+			expect(sendRefundEmail).not.toHaveBeenCalled()
+			expect(afterMock).toHaveBeenCalledTimes(1)
+			await afterMock.mock.calls[0][0]()
+			expect(sendRefundEmail).toHaveBeenCalledWith(ORDER_ID)
+		})
+
+		it.each(['provider_unavailable', 'provider_refused', 'ticket_used', 'in_progress'] as const)(
+			'emails nobody when the result is %s',
+			async (status) => {
+				jest.mocked(refundOrder).mockResolvedValue({ status })
+
+				await refund({ orderId: ORDER_ID })
+				expect(afterMock).not.toHaveBeenCalled()
+			},
+		)
 
 		it('refuses an id that isn’t a UUID, and ignores anything else sent with it', async () => {
 			expect(await refund({ orderId: 'not-a-uuid' })).toEqual({ status: 'invalid' })

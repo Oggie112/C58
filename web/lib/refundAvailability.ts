@@ -13,17 +13,21 @@ export type RefundAvailability<TDate = Date> =
 	| { state: 'in_progress' }
 	// Held (SumUp didn't confirm) long enough to retry
 	| { state: 'held' }
-	| { state: 'refunded'; refundedAt: TDate | null }
+	// emailSentAt: when the buyer was told; null until that email goes
+	| { state: 'refunded'; refundedAt: TDate | null; emailSentAt: TDate | null }
 
 export interface RefundableOrder {
 	status: AdminOrderStatus
 	refundStartedAt: Date | null
 	refundedAt: Date | null
+	refundEmailSentAt: Date | null
 	tickets: Pick<AdminTicket, 'status'>[]
 }
 
 export function refundAvailability(order: RefundableOrder, now: Date): RefundAvailability {
-	if (order.status === 'refunded') return { state: 'refunded', refundedAt: order.refundedAt }
+	if (order.status === 'refunded') {
+		return { state: 'refunded', refundedAt: order.refundedAt, emailSentAt: order.refundEmailSentAt }
+	}
 
 	if (order.status === 'refunding') {
 		const retryFrom = (order.refundStartedAt?.getTime() ?? 0) + REFUND_RETRY_AFTER_MINUTES * 60_000
