@@ -1,4 +1,5 @@
 import { sql } from './db'
+import { REFUND_RETRY_AFTER_MINUTES } from './refundOrderTiming'
 import { getCheckoutTransaction, getRefundedPence, refundTransaction, type RefundAttempt } from './sumup'
 
 // Full-order refunds (Milestone 10, 10API.1–10API.3), from the admin page.
@@ -23,7 +24,7 @@ import { getCheckoutTransaction, getRefundedPence, refundTransaction, type Refun
 // The amount is always the order's own amount_total, checked against what
 // SumUp holds; nothing from the request.
 
-export const REFUND_RETRY_AFTER_MINUTES = 2
+export { REFUND_RETRY_AFTER_MINUTES }
 
 export type RefundResult =
 	| { status: 'refunded'; amountPence: number }

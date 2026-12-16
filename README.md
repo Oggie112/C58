@@ -290,7 +290,13 @@ Abandoned reservations are released lazily after 20 minutes (the 15-minute SumUp
 - **Wrong codes** are limited as the scanner's, counted separately under an `admin-login:` prefix.
 - **Closed unless configured**, like the scanner. Changing `ADMIN_CODE` in Vercel and redeploying signs every admin out.
 
-Until the orders search arrives (10UI.1), `/admin` only shows that you're signed in.
+**Orders** (`/admin`, which sends you on to `/admin/orders`): search by the **exact** email an order was bought with (any case) or a ticket code. There's no list of every order. Results cover every event: upcoming events first (soonest first), then past ones (most recent first), up to 20 orders. Only orders that took money show: `paid`, `refunding` (held, so it can be found and retried) and `refunded`. The search goes through a server action, not the URL, so an address never ends up in request logs. Each result opens `/admin/orders/[id]`: the order, its lines and its tickets (full code, status, scan time), and the **Refund** panel:
+
+- **Refund £X**, when the order is `paid` and no ticket has been scanned. A confirmation spells out the consequences before anything happens.
+- **Try again**, for a refund held over 2 minutes. SumUp is checked first, so it can't refund twice.
+- Otherwise it says why not: a ticket has been used, a refund is under way, or when the order was refunded.
+
+The panel only decides what to offer (`lib/refundAvailability.ts`, the same rules as `refundOrder`); the server checks everything again. Each orders page has its own `loading.tsx`, because client navigations between them re-render below `/admin`, where the admin loading boundary doesn't reach (Cache Components' instant-navigation check flags it in `next dev`).
 
 **Refunds** (`lib/refundOrder.ts`) are whole orders only, made through the site and **never in SumUp's dashboard or app**: SumUp sends no webhook for a refund, so the tickets would stay valid at the door. A buyer must never have their money back and valid tickets at once, so a refund goes:
 

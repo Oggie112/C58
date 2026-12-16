@@ -1,6 +1,10 @@
 import type { Config } from 'jest'
 
 const config: Config = {
+	// Tests and hooks. Jest's 5s default is too short for the Testcontainers
+	// suites' afterAll (db.stop()) when Docker Desktop removes several
+	// containers at once; those failed intermittently with every test passing.
+	testTimeout: 30_000,
 	projects: [
 		{
 			displayName: 'node',

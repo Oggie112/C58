@@ -1,4 +1,5 @@
 import { sql } from './db'
+import { normaliseTicketCode, TICKET_CODE_PATTERN } from './ticketCode'
 
 // Door admission (9API.1). A ticket is admitted by flipping it from valid to
 // used in one conditional UPDATE: Postgres locks the row, and a second scan
@@ -13,10 +14,6 @@ import { sql } from './db'
 // only, so a refunded order's tickets are refused even before Milestone 10
 // voids them.
 
-// generateTicketCode's shape. Typed codes are uppercased first, so a code
-// read out and typed in lowercase still matches.
-const TICKET_CODE_PATTERN = /^C58-[0-9A-F]{16}$/
-
 export type AdmitResult =
 	| { status: 'admitted'; tierName: string }
 	| { status: 'already_used'; tierName: string; scannedAt: Date }
@@ -25,10 +22,6 @@ export type AdmitResult =
 	// A real ticket for a different event; the caller names it
 	| { status: 'wrong_event'; eventDetailsId: string }
 	| { status: 'unknown' }
-
-export function normaliseTicketCode(code: string): string {
-	return code.trim().toUpperCase()
-}
 
 export async function admitByCode(rawCode: string, eventDetailsId: string): Promise<AdmitResult> {
 	const code = normaliseTicketCode(rawCode)

@@ -132,7 +132,12 @@ describe('refundOrder', () => {
 
 		const results = await Promise.all([refundOrder(orderId), refundOrder(orderId)])
 
-		expect(results.map((result) => result.status).sort()).toEqual(['in_progress', 'refunded'])
+		// The loser reports the claim as in progress, or — if it reads the order
+		// only after the winner finished, as happens under load — as already
+		// refunded. Either way SumUp is asked once.
+		const statuses = results.map((result) => result.status)
+		expect(statuses.filter((status) => status === 'refunded')).toHaveLength(1)
+		expect(['in_progress', 'already_refunded']).toContain(statuses.find((status) => status !== 'refunded'))
 		expect(refundTransaction).toHaveBeenCalledTimes(1)
 		expect((await orderState(orderId)).reserved).toEqual({ ga: 0, vip: 0 })
 	})
