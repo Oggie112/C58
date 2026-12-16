@@ -12,7 +12,7 @@ Architecture decisions are resolved — see [Decisions](#decisions) — and reco
 | -------- | ------------------------------------------------ | ------------------------------- | --------------------------------- |
 | **CMS**  | Milestone 6 complete                               | —                                  | — |
 | **DB**   | All migrations pushed to live Supabase; RLS enabled on every table (new project trigger covers future tables automatically) | — | — |
-| **API**  | 7API.1–7API.4 complete, real Milestone 7 flow verified end-to-end against the live SumUp sandbox and live Supabase; 8API.1 confirmation email sent via Brevo, retried hourly from Supabase `pg_cron` if it fails (8API.4, 8API.6), with a daily GitHub watchdog that alerts; 8API.3 marketing-list sync built (merge waits on the privacy policy); 8API.5 sale state enforced (editor status, event date, tier windows) and shown live in the ticket picker | Milestone 10: refund email (10API.5), then the sandbox end-to-end (10QA.1); Milestone 9 Phase B after Phase A has run an event | 8API.3 merge: privacy policy must name Brevo |
+| **API**  | 7API.1–7API.4 complete, real Milestone 7 flow verified end-to-end against the live SumUp sandbox and live Supabase; 8API.1 confirmation email sent via Brevo, retried hourly from Supabase `pg_cron` if it fails (8API.4, 8API.6), with a daily GitHub watchdog that alerts; 8API.3 marketing-list sync built (merge waits on the privacy policy); 8API.5 sale state enforced (editor status, event date, tier windows) and shown live in the ticket picker | Milestone 10: the sandbox end-to-end (10QA.1), then the client docs (10DX.1); Milestone 9 Phase B after Phase A has run an event | 8API.3 merge: privacy policy must name Brevo |
 | **UI**   | 7UI.1/7UI.2/8UI.2/8UI.1/8UI.3 complete — SumUp checkout returns buyers to `/orders/[token]` with a scannable QR per ticket, the confirmation email carries the same QRs as attachments, and `/orders` resends lost tickets; 10UI.1 admin orders search and refund page | — | — |
 | **QA**   | 7QA.1/7QA.2 complete — concurrency test + full security review, real Turnstile keys live | —                                | — |
 | **DX**   | 6DX.1/8DX.2 complete — Brevo account, `c58.uk` authenticated (branded `mail.c58.uk`), restricted API key, env vars in Vercel; 8DX.1 quota plan written | — | — |
@@ -317,7 +317,6 @@ Later:
 
 <a name="m10-todo"><h4>To Do (Milestone 10)</h4></a>
 
-- [ ] 10API.5. Refund email to the buyer (Brevo). Add "the buyer is emailed" to the refund confirmation's list when it lands
 - [ ] 10QA.1. Sandbox end-to-end: buy, refund, scan refused, place back on sale, email received
 - [ ] 10DX.1. Client-facing ticketing ops documentation (mirrors CMS guide pattern from MVP roadmap) — refund flow, reading order status, "never refund in the SumUp app"; links the door staff guide
 
@@ -330,10 +329,19 @@ Later:
 
 <a name="m10-done"><h4>Completed (Milestone 10)</h4></a>
 
+- [x] 10API.5. Refund email to the buyer (`feat/refund-email`, 2026-12-16)
+  - **Email (`lib/refundEmail.ts`):** "Your refund for {event}" ("Your C58 refund" if the event has gone from Sanity) — amount, "usually arrives within a few working days", tickets cancelled, order summary, order link. No ticket codes or QRs. Layout shared with the confirmation (`lib/emailLayout.ts`), whose output is unchanged
+  - **Sending (`lib/sendRefundEmail.ts`):** after the admin's refund responds, claimed on the new `orders.refund_email_sent_at`, released if the send fails. `refunded` orders only, so a held refund isn't announced early. The migration marks orders already refunded as handled, so old refunds aren't emailed
+  - **Its own idempotency key:** a version 5 UUID made from the order id. The order id itself is the confirmation's key, and Brevo drops a repeat within 30 minutes, so a refund soon after buying would have lost its email
+  - **Retry:** `lib/retryUnsentRefundEmails.ts`, last in the hourly job, so a held refund it finishes is emailed in the same run. The response gains `refundEmails`; the daily GitHub watchdog fails on a failed send
+  - **Admin page:** "The buyer is emailed" on the refund confirmation; a refunded order shows when the email went, or that it hasn't yet
+  - **Buyer's page:** a `refunded` order's heading is now "Order refunded", not "Order not completed", with the same timing as the email
+  - **Verified:** in `next dev` with the SumUp sandbox and Brevo — a refund's email, then a failed send (wrong API key) sent by the retry. Testcontainers tests for the sender and the retry; unit tests for the email, the action, the panel and the cron route. Removing the claim, the refunded-only check, the separate key or the release on failure each fails a test
+
 - [x] 10UI.1. Admin orders search, order page and refund (`feat/admin-orders`, 2026-12-15)
   - **Search (`/admin/orders`):** exact email (any case, the `lower(email)` index) or a ticket code (trimmed and upper-cased, `lib/ticketCode.ts`, shared with the door), through a server action. `paid`, `refunding` and `refunded` only — `refunding` so a held refund can be found. Up to 20, named and dated from Sanity (one fetch per event), sorted upcoming soonest → past most recent → unknown event (`lib/sortAdminOrders.ts`). `/admin` now redirects here
   - **Order page (`/admin/orders/[id]`):** read-only order, lines and tickets with full code, status and scan time; UUID checked before the query, 404 otherwise. Times shown in UK time
-  - **Refund panel:** `lib/refundAvailability.ts` mirrors `refundOrder`'s rules (same 2-minute boundary, `lib/refundOrderTiming.ts`) to offer Refund, Try again (held), or why not. A confirmation states the amount and what happens; the result message stays on screen while the page refreshes underneath. Focus moves into the confirmation and back to the button on cancel. "Buyer emailed" is left off the list until 10API.5
+  - **Refund panel:** `lib/refundAvailability.ts` mirrors `refundOrder`'s rules (same 2-minute boundary, `lib/refundOrderTiming.ts`) to offer Refund, Try again (held), or why not. A confirmation states the amount and what happens; the result message stays on screen while the page refreshes underneath. Focus moves into the confirmation and back to the button on cancel. "The buyer is emailed" joined the list with 10API.5
   - **Security:** both actions and both pages check the session; the refund action takes only a UUID and refunds the order's own amount
   - **Buyer's page:** a `refunding` order now shows "Refund in progress" rather than "Order not completed"
   - **Cache Components:** a `loading.tsx` for each orders segment, as client navigations between them sit below the admin loading boundary (flagged by `next dev`'s instant-navigation check)
