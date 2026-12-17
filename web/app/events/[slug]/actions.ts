@@ -125,7 +125,7 @@ export async function createOrder(
 				)
 			} catch (error) {
 				console.error('Failed to create SumUp checkout session:', error)
-				await failReservation(result.orderId)
+				await releaseReservation(result.orderId)
 				return {
 					status: 'checkout_failed',
 					message: "Something went wrong starting checkout. You haven't been charged — please try again.",
@@ -140,7 +140,7 @@ export async function createOrder(
 				// send the buyer to pay. The orphaned SumUp checkout was never
 				// shown to anyone and expires on its own.
 				console.error('Failed to record SumUp checkout session:', error)
-				await failReservation(result.orderId)
+				await releaseReservation(result.orderId)
 				return {
 					status: 'checkout_failed',
 					message: "Something went wrong starting checkout. You haven't been charged — please try again.",
@@ -172,4 +172,13 @@ export async function createOrder(
 				message: 'One of the selected tiers is no longer available.',
 			}
 	}
+}
+
+// Logs rather than throws: an error here would replace the "You haven't been
+// charged" message with an error page. The places aren't lost, as the stale
+// reservation sweep releases them once the hold expires.
+async function releaseReservation(orderId: string): Promise<void> {
+	await failReservation(orderId).catch((error) => {
+		console.error(`Order ${orderId}: could not release the reservation`, error)
+	})
 }
