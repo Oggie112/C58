@@ -1,4 +1,8 @@
+import { redirect } from 'next/navigation'
+import { attachCheckoutSession } from '@/lib/attachCheckoutSession'
+import { failReservation } from '@/lib/failReservation'
 import { reserveOrder } from '@/lib/reserveOrder'
+import { createCheckoutSession } from '@/lib/sumup'
 import { getEventDetailsById } from '@/sanity/fetch'
 import { londonDate } from '@/lib/dateFormat'
 import { createOrder, type CreateOrderInput } from './actions'
@@ -21,7 +25,7 @@ jest.mock('@/sanity/fetch', () => ({
 }))
 // sanity/fetchOptions imports next-sanity's cookie helper (ESM, request-only)
 jest.mock('next-sanity/live', () => ({ resolvePerspectiveFromCookies: jest.fn() }))
-// Stops the action before checkout — only what it reserves matters here
+// Stops the action before checkout, unless a test reserves successfully
 jest.mock('@/lib/reserveOrder', () => ({ reserveOrder: jest.fn(async () => ({ status: 'sold_out' })) }))
 jest.mock('@/lib/sumup', () => ({ createCheckoutSession: jest.fn() }))
 jest.mock('@/lib/attachCheckoutSession', () => ({ attachCheckoutSession: jest.fn() }))
@@ -103,5 +107,61 @@ describe('createOrder — sale state (8API.5)', () => {
 			status: 'unavailable',
 			message: "One of the selected tiers isn't on sale right now.",
 		})
+	})
+})
+
+describe('createOrder — checkout fails to start', () => {
+	const CHECKOUT_FAILED = {
+		status: 'checkout_failed',
+		message: "Something went wrong starting checkout. You haven't been charged — please try again.",
+	}
+	let consoleError: jest.SpyInstance
+
+	beforeEach(() => {
+		jest.mocked(getEventDetailsById).mockResolvedValue(ON_SALE_DETAILS as never)
+		jest.mocked(reserveOrder).mockResolvedValueOnce({
+			status: 'reserved',
+			orderId: 'order-1',
+			amountTotal: 1000,
+			accessToken: 'token',
+		})
+		jest.mocked(createCheckoutSession).mockReset()
+		jest.mocked(attachCheckoutSession).mockReset()
+		jest.mocked(failReservation).mockReset().mockResolvedValue(undefined)
+		jest.mocked(redirect).mockClear()
+		consoleError = jest.spyOn(console, 'error').mockImplementation(() => {})
+	})
+
+	afterEach(() => {
+		consoleError.mockRestore()
+	})
+
+	function failAt(step: 'create' | 'record'): void {
+		if (step === 'create') {
+			jest.mocked(createCheckoutSession).mockRejectedValue(new Error('SumUp down'))
+			return
+		}
+		jest.mocked(createCheckoutSession).mockResolvedValue({
+			id: 'checkout-1',
+			hostedCheckoutUrl: 'https://checkout.example',
+		} as never)
+		jest.mocked(attachCheckoutSession).mockRejectedValue(new Error('database down'))
+	}
+
+	it.each(['create', 'record'] as const)('releases the places and says nothing was charged (%s)', async (step) => {
+		failAt(step)
+
+		expect(await createOrder({ status: 'idle' }, OPTED_IN)).toEqual(CHECKOUT_FAILED)
+		expect(failReservation).toHaveBeenCalledWith('order-1')
+		expect(redirect).not.toHaveBeenCalled()
+	})
+
+	it.each(['create', 'record'] as const)('still says so, and logs it, when the release fails too (%s)', async (step) => {
+		failAt(step)
+		const releaseError = new Error('database down')
+		jest.mocked(failReservation).mockRejectedValue(releaseError)
+
+		expect(await createOrder({ status: 'idle' }, OPTED_IN)).toEqual(CHECKOUT_FAILED)
+		expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('order-1'), releaseError)
 	})
 })
