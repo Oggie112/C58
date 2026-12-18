@@ -28,6 +28,7 @@ Red and amber screens stay until you tap them. Android phones also buzz: one sho
 ## No QR code?
 
 - **Search by email:** type the exact address they bought with and tap **Find**. Their tickets for tonight are listed, all ticked. Untick anyone not coming in yet, then tap **Admit**.
+- **Nothing found?** Check the spelling first. Refunded tickets don't show in the search, so if they still have the QR or its code, scan or type it: **Cancelled** means they were refunded. Don't admit.
 - **Or type the code** printed under the QR (it starts `C58-`) and tap **Check**.
 
 ## If the connection drops

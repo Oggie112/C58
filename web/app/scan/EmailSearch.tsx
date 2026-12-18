@@ -123,8 +123,8 @@ export default function EmailSearch({ eventDetailsId, onAdmitted, onOffline }: E
 
 				{panel.status === 'found' && panel.tickets.length === 0 && (
 					<p className="font-body text-body text-c58-subtle">
-						No tickets for that address at this event. Check the spelling, or ask for the code printed under their
-						QR.
+						No tickets for that address at this event. Check the spelling. Refunded or cancelled tickets don’t show
+						here, so if they have a QR or the code under it, scan or type that to check.
 					</p>
 				)}
 
