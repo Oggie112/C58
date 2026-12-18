@@ -283,7 +283,7 @@ Abandoned reservations are released lazily after 20 minutes (the 15-minute SumUp
 
 ### Admin
 
-`/admin` is for the 2–3 people who handle orders and refunds (Milestone 10, in progress). Sign-in works like the scanner's, with its own settings (`ADMIN_SESSION` in `lib/sessionToken.ts`; pages and actions call `requireAdminSession()` from `lib/adminAuth.ts`):
+`/admin` is for the 2–3 people who handle orders and refunds; their guide is [`docs/ticketing-guide.md`](docs/ticketing-guide.md). Sign-in works like the scanner's, with its own settings (`ADMIN_SESSION` in `lib/sessionToken.ts`; pages and actions call `requireAdminSession()` from `lib/adminAuth.ts`):
 
 - **Its own code and secret** (`ADMIN_CODE`, `ADMIN_SESSION_SECRET`): the door staff code doesn't open it, and either area's code can be changed without signing the other out. The session's role is signed too, so even a door session copied into the admin cookie is refused.
 - **A longer code** (20+ characters not counting spaces) and a **2-hour session**, in a cookie sent only to `/admin`.

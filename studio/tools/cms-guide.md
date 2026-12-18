@@ -9,6 +9,7 @@ Your website content is managed through **Sanity Studio**, a simple editing inte
 - [Accessing the Studio](#accessing-the-studio)
 - [Site Settings](#site-settings) — contact details, social links, privacy policy, navigation
 - [Events](#events)
+- [Selling tickets](#selling-tickets) — tiers, prices and when sales open
 - [Posts](#posts)
 - [Pages](#pages)
 - [Page Builder Blocks](#page-builder-blocks)
@@ -82,7 +83,7 @@ To remove: click the item, then the bin icon.
 | **Time** | No | Free text, e.g. "9pm – late" |
 | **Location** | No | Venue name or address |
 | **Cost** | No | Free text, e.g. "£10 advance / £15 on the door" |
-| **Ticket URL** | No | Link to purchase tickets (e.g. Skiddle, SumUp). When set, the event card shows a live ticket button |
+| **Ticket URL** | No | Link to tickets sold elsewhere (e.g. Skiddle). When set, the event shows a ticket button. Not needed when C58 sells the tickets itself — see [Selling tickets](#selling-tickets) |
 | **Image** | No | Shown in event listings. Use the hotspot tool to control the crop focus |
 | **Description** | No | Rich text — supports headings, bold, links |
 
@@ -93,6 +94,66 @@ Click the event in the list, make your changes, then click **Publish**. Changes 
 ### Past events
 
 Events with a past date remain in the system and appear in the **Past** tab of the Event List. You don't need to delete them.
+
+---
+
+## Selling tickets
+
+> To sell tickets through the site, give the event an **Event Details** document with at least one ticket tier. The event's page then shows a ticket picker instead of the **Ticket URL** button. Event Details also holds the line-up and FAQ shown on the event's page.
+
+Refunds, orders and what buyers see are covered in the separate ticketing guide.
+
+### Setting up tickets for an event
+
+1. Click **Events** in the sidebar, then the event
+2. Click **Event Details**, then create one (top right)
+3. Under **Event**, choose the same event. It isn't filled in for you, and each event can only have one Event Details
+4. Add the tiers (see below), and set **Ticketing Status** to **On sale** when you're ready
+5. Click **Publish**
+
+New Event Details start as **Not open**, so nothing goes on sale until you change it.
+
+If a tier still can't be bought a few minutes after publishing, tell the developer: the site may not have received the change.
+
+### Ticketing Status
+
+This overrides everything else, including the tiers' dates.
+
+| Status | What buyers see |
+|---|---|
+| **Not open** | "Tickets for this event aren't on sale yet." |
+| **On sale** | The tiers, each following its own dates and capacity |
+| **Sold out** | "This event has sold out." Use it to stop sales early, e.g. to keep the rest for the door |
+| **Closed** | "Tickets for this event are no longer on sale." |
+
+**Online sales close by themselves at midnight (UK time) at the start of the event day**, whatever the status says. Buyers then see "Online sales have closed — tickets are available on the door."
+
+### Ticket tiers
+
+| Field | Required | Notes |
+|---|---|---|
+| **Name** | Yes | e.g. "First release", "VIP". Shown to buyers, on their tickets and at the door |
+| **Price (£)** | Yes | In pounds, e.g. 15.00 |
+| **Capacity** | Yes | How many of this tier there are in total, **including ones already sold** |
+| **Opens** | — | **On a scheduled date**, or **When the previous tier sells out** |
+| **Sale Start** | For scheduled tiers | When this tier goes on sale |
+| **Sale End** | No | When this tier stops selling, if before the event day |
+| **Description** | No | A line shown under the tier, e.g. what's included |
+
+A buyer can take up to 10 of each tier in one order.
+
+**Tier order matters.** "When the previous tier sells out" means the tier directly above it, so the first tier must open on a date. Once a tier has opened this way, it stays open, even if a place comes free in the tier above.
+
+### Changing tiers after sales have started
+
+- **Capacity:** raise it to sell more. Lowering it never cancels tickets already sold. If you lower it to the number sold or below, the tier shows as sold out.
+- **Price or name:** only affects new orders. Tickets already sold keep what the buyer paid and the tier name they bought.
+- **Removing a tier:** it stops selling and disappears from the page. Tickets already sold for it still work at the door.
+- **Unpublishing or deleting Event Details:** sales stop. Tickets already sold still work. Avoid this once tickets have sold, and use **Ticketing Status** instead.
+
+### Free tiers
+
+The Studio accepts a price of 0, but free tickets haven't been tested through checkout yet. Ask the developer before using one.
 
 ---
 

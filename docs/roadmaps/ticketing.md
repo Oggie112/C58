@@ -12,10 +12,10 @@ Architecture decisions are resolved — see [Decisions](#decisions) — and reco
 | -------- | ------------------------------------------------ | ------------------------------- | --------------------------------- |
 | **CMS**  | Milestone 6 complete                               | —                                  | — |
 | **DB**   | All migrations pushed to live Supabase; RLS enabled on every table (new project trigger covers future tables automatically) | — | — |
-| **API**  | 7API.1–7API.4 complete, real Milestone 7 flow verified end-to-end against the live SumUp sandbox and live Supabase; 8API.1 confirmation email sent via Brevo, retried hourly from Supabase `pg_cron` if it fails (8API.4, 8API.6), with a daily GitHub watchdog that alerts; 8API.3 marketing-list sync built (merge waits on the privacy policy); 8API.5 sale state enforced (editor status, event date, tier windows) and shown live in the ticket picker | Milestone 10: the client docs (10DX.1); Milestone 9 Phase B after Phase A has run an event | 8API.3 merge: privacy policy must name Brevo |
+| **API**  | 7API.1–7API.4 complete, real Milestone 7 flow verified end-to-end against the live SumUp sandbox and live Supabase; 8API.1 confirmation email sent via Brevo, retried hourly from Supabase `pg_cron` if it fails (8API.4, 8API.6), with a daily GitHub watchdog that alerts; 8API.3 marketing-list sync built (merge waits on the privacy policy); 8API.5 sale state enforced (editor status, event date, tier windows) and shown live in the ticket picker | Refund every order for an event (Milestone 10, later); Milestone 9 Phase B after Phase A has run an event | 8API.3 merge: privacy policy must name Brevo |
 | **UI**   | 7UI.1/7UI.2/8UI.2/8UI.1/8UI.3 complete — SumUp checkout returns buyers to `/orders/[token]` with a scannable QR per ticket, the confirmation email carries the same QRs as attachments, and `/orders` resends lost tickets; 10UI.1 admin orders search and refund page | — | — |
 | **QA**   | 7QA.1/7QA.2 complete — concurrency test + full security review, real Turnstile keys live; 10QA.1 refund flow verified end-to-end in the SumUp sandbox | —                                | — |
-| **DX**   | 6DX.1/8DX.2 complete — Brevo account, `c58.uk` authenticated (branded `mail.c58.uk`), restricted API key, env vars in Vercel; 8DX.1 quota plan written | — | — |
+| **DX**   | 6DX.1/8DX.2 complete — Brevo account, `c58.uk` authenticated (branded `mail.c58.uk`), restricted API key, env vars in Vercel; 8DX.1 quota plan written; 10DX.1 client guides for ticket sales and refunds | — | — |
 
 ---
 
@@ -317,16 +317,20 @@ Later:
 
 <a name="m10-todo"><h4>To Do (Milestone 10)</h4></a>
 
-- [ ] 10DX.1. Client-facing ticketing ops documentation (mirrors CMS guide pattern from MVP roadmap) — refund flow, reading order status, "never refund in the SumUp app"; links the door staff guide
-
 Later:
 
 - [ ] **Keep search results when going back** from an order page: they're client state, so they clear. Left for v1 rather than keeping an email in the browser
-- [ ] **Refund every order for an event** — for a cancelled event, when refunds are owed. Build it before it's needed rather than during a cancellation: one confirmation for the event, then each order through the same claim → refund → void sequence, paced for SumUp's rate limits, with a report of any that failed and a safe re-run
+- [ ] **Refund every order for an event** — for a cancelled event, when refunds are owed. Build it before it's needed rather than during a cancellation: one confirmation for the event, then each order through the same claim → refund → void sequence, paced for SumUp's rate limits, with a report of any that failed and a safe re-run. Until then, `/admin` can't list an event's orders, so the developer supplies the list (the ticketing guide says so)
+- [ ] **Free tiers:** the Studio accepts a price of 0, but a £0 order through SumUp checkout is untested. The CMS guide says to ask first
 
 <a name="m10-blocked"><h4>Blocked (Milestone 10)</h4></a>
 
 <a name="m10-done"><h4>Completed (Milestone 10)</h4></a>
+
+- [x] 10DX.1. Client guides (`docs/ticketing-guide`, 2026-12-18)
+  - **[`docs/ticketing-guide.md`](../ticketing-guide.md):** for the 2–3 people who handle orders, to send round like the door guide. What the buyer gets and the `/orders` resend, signing in to `/admin`, finding an order and its statuses, refunding (never in SumUp, whole orders, not after a scan, fee kept, buyer emailed), each failure message and what to do, a cancelled event, what retries by itself (the developer is alerted). Links the door staff guide. The door list SQL is left out for now
+  - **Studio CMS guide, "Selling tickets":** creating Event Details, Ticketing Status as an override (new documents start Not open), online sales closing at midnight on the event day, tier fields and order, and what editing a tier after sales does. The Event's Ticket URL is now described as for tickets sold elsewhere
+  - **Checked against the code:** the sale rules (`lib/saleState.ts`, `lib/stock.ts`), the tiers webhook's capacity pinning, the messages buyers and admins see
 
 - [x] 10QA.1. Sandbox end-to-end (2026-12-17), in `next dev` against the SumUp sandbox, Brevo and the live database, on a test event
   - **One order through:** bought 2 tickets (order page and confirmation email with QRs) → refunded from `/admin` (shown in SumUp's sandbox dashboard) → both codes refused at `/scan` as **Cancelled**, scanned from the confirmation email and typed → places back on sale (`reserved` back to where it was) → refund email received, its link showing "Order refunded"
